@@ -8,11 +8,12 @@ Bản 8 viết lại hoàn toàn bản 7.1: app riêng, không cần mở Excel 
 
 ## Tải và cài
 
-1. Vào mục **[Releases](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/latest)**, tải
-   `InAnG8_CaiDat_<phiên bản>.exe`.
+1. **[⬇ Tải bộ cài InAnG8_CaiDat_8.26.1205.exe](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/download/v8.26.1205/InAnG8_CaiDat_8.26.1205.exe)** (51,6 MB).
+   Releases không phải thư mục trong cây mã: trên trang repo nó nằm ở **cột bên phải** (mục «Releases»),
+   hoặc mở thẳng [trang phát hành](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/latest).
 2. Chạy, bấm **Cài đặt**. Không cần quyền quản trị, không cần chọn gì thêm.
 3. Mở từ biểu tượng **In ấn dự toán G8** trên Desktop. Video hướng dẫn (khoảng 6 phút) cài kèm, mở từ nút «?» trong app
-   (cũng có sẵn ở Releases để xem trước).
+   ([xem trước video](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/download/v8.26.1205/Huong_dan_InAnG8_8.26.1205.mp4)).
 
 Gỡ: Settings → Apps → «In ấn dự toán G8 – bản 8».
 
