@@ -40,12 +40,8 @@ Yêu cầu: Windows 10/11 64-bit, có Microsoft Excel hoặc LibreOffice (máy c
 | `src/InAnG8.Hosts.Libre` | In qua LibreOffice (UNO, `py/inan_lo.py`), phông `InAnG8 Narrow` (OFL) |
 | `src/InAnG8.Preview` | Xem trước PDF |
 | `src/InAnG8.App` | Giao diện |
-| `tests/`, `tools/golden/` | Đối chiếu với bản 7.1 (cần bộ file thử riêng, không kèm trong repo) |
+| `tests/`, `tools/golden/` | Đối chiếu kết quả in (cần bộ file thử riêng, không kèm trong repo) |
 | `installer/` | Đóng gói bộ cài (Inno Setup): `installer\dong_goi.ps1` |
 | `docs/lech_co_chu_y.md` | Các chỗ lệch có chủ ý so với 7.1 |
 
 Build: `dotnet build InAnG8.slnx` (cần .NET SDK 10).
-
-## Bản 7.1 cũ
-
-Mã và hướng dẫn bản 7.1 (Excel + macro) giữ ở thư mục [`ban-7.1/`](ban-7.1/); gói 7.1 vẫn còn ở Releases.
