@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/InAnG8.App/InAnG8.App.csproj" />
+    <Project Path="src/InAnG8.Core/InAnG8.Core.csproj" />
+    <Project Path="src/InAnG8.Hosts.Excel/InAnG8.Hosts.Excel.csproj" />
+    <Project Path="src/InAnG8.Hosts.Libre/InAnG8.Hosts.Libre.csproj" />
+    <Project Path="src/InAnG8.Preview/InAnG8.Preview.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/InAnG8.Core.Tests/InAnG8.Core.Tests.csproj" />
+  </Folder>
+</Solution>

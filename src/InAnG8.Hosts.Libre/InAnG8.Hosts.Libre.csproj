@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\InAnG8.Core\InAnG8.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="py\inan_lo.py" LogicalName="InAnG8.Hosts.Libre.inan_lo.py" />
+    <EmbeddedResource Include="fonts\*.ttf" LogicalName="InAnG8.Hosts.Libre.fonts.%(Filename)%(Extension)" />
+    <None Include="fonts\OFL.txt" Link="Licenses\InAnG8Narrow-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

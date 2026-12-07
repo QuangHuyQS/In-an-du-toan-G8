@@ -1,0 +1,348 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="InAnG8.App.App"
+             RequestedThemeVariant="Default">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <!-- Nền & khung -->
+                    <SolidColorBrush x:Key="PanelHeaderBrush" Color="#EEF1F5"/>
+                    <SolidColorBrush x:Key="PanelBorderBrush" Color="#C5CCD6"/>
+                    <SolidColorBrush x:Key="PreviewViewportBrush" Color="#E5E7EB"/>
+                    <SolidColorBrush x:Key="PreviewPaperBorderBrush" Color="#9CA3AF"/>
+                    <SolidColorBrush x:Key="WelcomeCardBrush" Color="#FFFFFF"/>
+                    <SolidColorBrush x:Key="WelcomeSubCardBrush" Color="#F3F4F6"/>
+
+                    <!-- Chữ -->
+                    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#111827"/>
+                    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#4B5563"/>
+
+                    <!-- Thanh chia vùng (>= 3:1 trên nền #F3F3F3) -->
+                    <SolidColorBrush x:Key="SplitterLineBrush" Color="#7A828E"/>
+                    <SolidColorBrush x:Key="SplitterGripBrush" Color="#4B5563"/>
+
+                    <!-- Nút chính (Xuất PDF) -->
+                    <SolidColorBrush x:Key="AccentBtnBgBrush" Color="#005FB8"/>
+                    <SolidColorBrush x:Key="AccentBtnBgHoverBrush" Color="#004E9A"/>
+                    <SolidColorBrush x:Key="AccentBtnBgPressBrush" Color="#003E7D"/>
+                    <SolidColorBrush x:Key="AccentBtnFgBrush" Color="#FFFFFF"/>
+
+                    <!-- Nút phụ (Xem trước) -->
+                    <SolidColorBrush x:Key="SecondaryBtnBgBrush" Color="#EBF3FC"/>
+                    <SolidColorBrush x:Key="SecondaryBtnBgHoverBrush" Color="#DCEAF9"/>
+                    <SolidColorBrush x:Key="SecondaryBtnBgPressBrush" Color="#CBE0F5"/>
+                    <SolidColorBrush x:Key="SecondaryBtnBorderBrush" Color="#4A7EB8"/>
+                    <SolidColorBrush x:Key="SecondaryBtnFgBrush" Color="#0F3D75"/>
+
+                    <!-- Nút thường & nút góc phải trên -->
+                    <SolidColorBrush x:Key="ControlBorderBrush" Color="#8C95A2"/>
+                    <SolidColorBrush x:Key="TopUtilBgBrush" Color="#FFFFFF"/>
+                    <SolidColorBrush x:Key="TopUtilBgHoverBrush" Color="#E5EAF0"/>
+                    <SolidColorBrush x:Key="TopUtilBorderBrush" Color="#8C95A2"/>
+
+                    <!-- Nút khóa (disabled): khác hẳn nút bật, chữ >= 4.5:1 -->
+                    <SolidColorBrush x:Key="DisabledBtnBgBrush" Color="#E8EAED"/>
+                    <SolidColorBrush x:Key="DisabledBtnBorderBrush" Color="#C4C9D1"/>
+                    <SolidColorBrush x:Key="DisabledBtnFgBrush" Color="#5F6368"/>
+
+                    <!-- Placeholder ô nhập (>= 4.5:1) -->
+                    <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#4B5563"/>
+                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#4B5563"/>
+                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#4B5563"/>
+
+                    <!-- Ô tick & RadioButton (>= 3:1) -->
+                    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#5A6270"/>
+                    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#111827"/>
+                    <SolidColorBrush x:Key="RadioButtonOuterEllipseStroke" Color="#5A6270"/>
+                    <SolidColorBrush x:Key="RadioButtonOuterEllipseStrokePointerOver" Color="#111827"/>
+
+                    <!-- Dòng đang chọn trong cây -->
+                    <SolidColorBrush x:Key="TreeViewItemBackgroundSelected" Color="#DCEAFE"/>
+                    <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPointerOver" Color="#CFE2FC"/>
+                    <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPressed" Color="#C2D9FA"/>
+
+                    <!-- Trạng thái / cảnh báo / lỗi / xong (>= 4.5:1) -->
+                    <SolidColorBrush x:Key="StatusSuccessBrush" Color="#157347"/>
+                    <SolidColorBrush x:Key="StatusWarningBrush" Color="#9A5B00"/>
+                    <SolidColorBrush x:Key="StatusErrorBrush" Color="#B91C1C"/>
+                    <SolidColorBrush x:Key="WarningBannerBgBrush" Color="#FEF3C7"/>
+                    <SolidColorBrush x:Key="WarningBannerBorderBrush" Color="#B45309"/>
+                    <SolidColorBrush x:Key="WarningBannerTextBrush" Color="#5C3A00"/>
+
+                    <!-- Thanh tên trên bản in & dấu đổi tên (>= 4.5:1) -->
+                    <SolidColorBrush x:Key="NamesBarActiveBgBrush" Color="#F0F7FF"/>
+                    <SolidColorBrush x:Key="NamesBarActiveBorderBrush" Color="#3B82F6"/>
+                    <SolidColorBrush x:Key="RenamedAccentBrush" Color="#005FB8"/>
+                    <SolidColorBrush x:Key="PillBgBrush" Color="#E5EAF0"/>
+                    <SolidColorBrush x:Key="PillBorderBrush" Color="#B6C0CE"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <!-- Nền & khung -->
+                    <SolidColorBrush x:Key="PanelHeaderBrush" Color="#32353B"/>
+                    <SolidColorBrush x:Key="PanelBorderBrush" Color="#484C54"/>
+                    <SolidColorBrush x:Key="PreviewViewportBrush" Color="#1F2024"/>
+                    <SolidColorBrush x:Key="PreviewPaperBorderBrush" Color="#4B5058"/>
+                    <SolidColorBrush x:Key="WelcomeCardBrush" Color="#2B2D31"/>
+                    <SolidColorBrush x:Key="WelcomeSubCardBrush" Color="#222428"/>
+
+                    <!-- Chữ -->
+                    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F3F4F6"/>
+                    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B8BFC9"/>
+
+                    <!-- Thanh chia vùng (>= 3:1 trên nền #202020) -->
+                    <SolidColorBrush x:Key="SplitterLineBrush" Color="#6E7681"/>
+                    <SolidColorBrush x:Key="SplitterGripBrush" Color="#A3AAB5"/>
+
+                    <!-- Nút chính (Xuất PDF): xanh đậm không chói, chữ trắng đậm -->
+                    <SolidColorBrush x:Key="AccentBtnBgBrush" Color="#185ABD"/>
+                    <SolidColorBrush x:Key="AccentBtnBgHoverBrush" Color="#1E6AD8"/>
+                    <SolidColorBrush x:Key="AccentBtnBgPressBrush" Color="#14499B"/>
+                    <SolidColorBrush x:Key="AccentBtnFgBrush" Color="#FFFFFF"/>
+
+                    <!-- Nút phụ (Xem trước) -->
+                    <SolidColorBrush x:Key="SecondaryBtnBgBrush" Color="#1F2D3D"/>
+                    <SolidColorBrush x:Key="SecondaryBtnBgHoverBrush" Color="#273A4F"/>
+                    <SolidColorBrush x:Key="SecondaryBtnBgPressBrush" Color="#1A2533"/>
+                    <SolidColorBrush x:Key="SecondaryBtnBorderBrush" Color="#5B9BD5"/>
+                    <SolidColorBrush x:Key="SecondaryBtnFgBrush" Color="#E2EEFA"/>
+
+                    <!-- Nút thường & nút góc phải trên -->
+                    <SolidColorBrush x:Key="ControlBorderBrush" Color="#5A606B"/>
+                    <SolidColorBrush x:Key="TopUtilBgBrush" Color="#2E3136"/>
+                    <SolidColorBrush x:Key="TopUtilBgHoverBrush" Color="#3A3E45"/>
+                    <SolidColorBrush x:Key="TopUtilBorderBrush" Color="#686E7A"/>
+
+                    <!-- Nút khóa (disabled): khác hẳn nút bật, chữ >= 4.5:1 -->
+                    <SolidColorBrush x:Key="DisabledBtnBgBrush" Color="#2A2C30"/>
+                    <SolidColorBrush x:Key="DisabledBtnBorderBrush" Color="#42464D"/>
+                    <SolidColorBrush x:Key="DisabledBtnFgBrush" Color="#9AA0A6"/>
+
+                    <!-- Placeholder ô nhập (>= 4.5:1) -->
+                    <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#B8BFC9"/>
+                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#B8BFC9"/>
+                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#B8BFC9"/>
+
+                    <!-- Ô tick & RadioButton (>= 3:1) -->
+                    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#9AA0A6"/>
+                    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#F3F4F6"/>
+                    <SolidColorBrush x:Key="RadioButtonOuterEllipseStroke" Color="#9AA0A6"/>
+                    <SolidColorBrush x:Key="RadioButtonOuterEllipseStrokePointerOver" Color="#F3F4F6"/>
+
+                    <!-- Dòng đang chọn trong cây -->
+                    <SolidColorBrush x:Key="TreeViewItemBackgroundSelected" Color="#1E3A5F"/>
+                    <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPointerOver" Color="#244673"/>
+                    <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPressed" Color="#19304F"/>
+
+                    <!-- Trạng thái / cảnh báo / lỗi / xong (>= 4.5:1) -->
+                    <SolidColorBrush x:Key="StatusSuccessBrush" Color="#57D18B"/>
+                    <SolidColorBrush x:Key="StatusWarningBrush" Color="#F6B84C"/>
+                    <SolidColorBrush x:Key="StatusErrorBrush" Color="#F87171"/>
+                    <SolidColorBrush x:Key="WarningBannerBgBrush" Color="#3B2E12"/>
+                    <SolidColorBrush x:Key="WarningBannerBorderBrush" Color="#D97706"/>
+                    <SolidColorBrush x:Key="WarningBannerTextBrush" Color="#FDE68A"/>
+
+                    <!-- Thanh tên trên bản in & dấu đổi tên (>= 4.5:1) -->
+                    <SolidColorBrush x:Key="NamesBarActiveBgBrush" Color="#1A2636"/>
+                    <SolidColorBrush x:Key="NamesBarActiveBorderBrush" Color="#3B82F6"/>
+                    <SolidColorBrush x:Key="RenamedAccentBrush" Color="#6CB4FF"/>
+                    <SolidColorBrush x:Key="PillBgBrush" Color="#3A3E45"/>
+                    <SolidColorBrush x:Key="PillBorderBrush" Color="#5A606B"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+    <Application.Styles>
+        <Fluent2Theme />
+        <Style Selector="TextBlock:disabled">
+            <Setter Property="Opacity" Value="0.62"/>
+        </Style>
+
+        <!-- Nút thường: viền rõ trên cả nền sáng và tối -->
+        <Style Selector="Button">
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+        </Style>
+
+        <!-- Nút bị khóa (disabled): nhìn ra ngay là khóa, chữ vẫn >= 4.5:1 -->
+        <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DisabledBtnBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource DisabledBtnBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource DisabledBtnFgBrush}"/>
+        </Style>
+
+        <!-- Nút chính (Xuất PDF / Bắt đầu): nền nhấn, chữ trắng đậm -->
+        <Style Selector="Button.accent">
+            <Setter Property="Background" Value="{DynamicResource AccentBtnBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBtnBgBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentBtnFgBrush}"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style Selector="Button.accent /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentBtnBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBtnBgBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentBtnFgBrush}"/>
+        </Style>
+        <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentBtnBgHoverBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBtnBgHoverBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentBtnFgBrush}"/>
+        </Style>
+        <Style Selector="Button.accent:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentBtnBgPressBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBtnBgPressBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentBtnFgBrush}"/>
+        </Style>
+        <Style Selector="Button.accent:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DisabledBtnBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource DisabledBtnBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource DisabledBtnFgBrush}"/>
+        </Style>
+
+        <!-- Nút phụ (Xem trước / Xem trước mục) -->
+        <Style Selector="Button.secondary">
+            <Setter Property="Background" Value="{DynamicResource SecondaryBtnBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SecondaryBtnBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryBtnFgBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="Button.secondary /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SecondaryBtnBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SecondaryBtnBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryBtnFgBrush}"/>
+        </Style>
+        <Style Selector="Button.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SecondaryBtnBgHoverBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SecondaryBtnBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryBtnFgBrush}"/>
+        </Style>
+        <Style Selector="Button.secondary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SecondaryBtnBgPressBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SecondaryBtnBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryBtnFgBrush}"/>
+        </Style>
+        <Style Selector="Button.secondary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DisabledBtnBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource DisabledBtnBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource DisabledBtnFgBrush}"/>
+        </Style>
+
+        <!-- Nút ▲ ▼ sắp xếp thứ tự -->
+        <Style Selector="Button.mini">
+            <Setter Property="MinWidth" Value="26"/>
+            <Setter Property="MinHeight" Value="20"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+        </Style>
+
+        <!-- Tiêu đề cột lưới HM x sheet -->
+        <Style Selector="Button.colhdr">
+            <Setter Property="Background" Value="{DynamicResource PanelHeaderBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Padding" Value="2,4"/>
+            <Setter Property="Margin" Value="1,0"/>
+        </Style>
+
+        <!-- Màu trạng thái dùng chung (đạt >= 4.5:1 cả Sáng và Tối) -->
+        <Style Selector="TextBlock[Tag=ok]">
+            <Setter Property="Foreground" Value="{DynamicResource StatusSuccessBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="TextBlock[Tag=warn]">
+            <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="TextBlock[Tag=err]">
+            <Setter Property="Foreground" Value="{DynamicResource StatusErrorBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <!-- Thanh chia vùng dùng chung cho Tab1, Tab2 và khung nhật ký -->
+        <Style Selector="GridSplitter.splitter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="ZIndex" Value="10"/>
+            <Setter Property="ClipToBounds" Value="False"/>
+        </Style>
+
+        <Style Selector="GridSplitter.splitter[ResizeDirection=Columns]">
+            <Setter Property="Width" Value="10"/>
+            <Setter Property="Margin" Value="-2,0"/>
+            <Setter Property="Cursor" Value="SizeWestEast"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}">
+                        <Grid>
+                            <Border x:Name="PART_Line"
+                                    Width="1"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Stretch"
+                                    Margin="0,6"
+                                    CornerRadius="1"
+                                    Background="{DynamicResource SplitterLineBrush}"/>
+                            <StackPanel Orientation="Vertical"
+                                        Spacing="4"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center">
+                                <Border Classes="dot" Width="4" Height="4" CornerRadius="2" Background="{DynamicResource SplitterGripBrush}"/>
+                                <Border Classes="dot" Width="4" Height="4" CornerRadius="2" Background="{DynamicResource SplitterGripBrush}"/>
+                                <Border Classes="dot" Width="4" Height="4" CornerRadius="2" Background="{DynamicResource SplitterGripBrush}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+
+        <Style Selector="GridSplitter.splitter[ResizeDirection=Rows]">
+            <Setter Property="Height" Value="10"/>
+            <Setter Property="Margin" Value="0,-2"/>
+            <Setter Property="Cursor" Value="SizeNorthSouth"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}">
+                        <Grid>
+                            <Border x:Name="PART_Line"
+                                    Height="1"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Center"
+                                    Margin="6,0"
+                                    CornerRadius="1"
+                                    Background="{DynamicResource SplitterLineBrush}"/>
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="4"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center">
+                                <Border Classes="dot" Width="4" Height="4" CornerRadius="2" Background="{DynamicResource SplitterGripBrush}"/>
+                                <Border Classes="dot" Width="4" Height="4" CornerRadius="2" Background="{DynamicResource SplitterGripBrush}"/>
+                                <Border Classes="dot" Width="4" Height="4" CornerRadius="2" Background="{DynamicResource SplitterGripBrush}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+
+        <Style Selector="GridSplitter.splitter:pointerover /template/ Border#PART_Line, GridSplitter.splitter:pressed /template/ Border#PART_Line">
+            <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+        </Style>
+        <Style Selector="GridSplitter.splitter:pointerover[ResizeDirection=Columns] /template/ Border#PART_Line, GridSplitter.splitter:pressed[ResizeDirection=Columns] /template/ Border#PART_Line">
+            <Setter Property="Width" Value="2"/>
+        </Style>
+        <Style Selector="GridSplitter.splitter:pointerover[ResizeDirection=Rows] /template/ Border#PART_Line, GridSplitter.splitter:pressed[ResizeDirection=Rows] /template/ Border#PART_Line">
+            <Setter Property="Height" Value="2"/>
+        </Style>
+        <Style Selector="GridSplitter.splitter:pointerover /template/ Border.dot, GridSplitter.splitter:pressed /template/ Border.dot">
+            <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+        </Style>
+    </Application.Styles>
+</Application>

@@ -1,0 +1,167 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:InAnG8.App.ViewModels"
+             xmlns:views="using:InAnG8.App.Views"
+             x:Class="InAnG8.App.Views.NamesBarView"
+             x:DataType="vm:NamesViewModel">
+    <Border x:Name="NamesBar"
+            Classes.hasGlobal="{Binding HasGlobal}"
+            Padding="10,6"
+            BorderThickness="0,0,0,1">
+        <Border.Styles>
+            <Style Selector="Border#NamesBar">
+                <Setter Property="Background" Value="{DynamicResource PanelHeaderBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}"/>
+            </Style>
+            <Style Selector="Border#NamesBar.hasGlobal">
+                <Setter Property="Background" Value="{DynamicResource NamesBarActiveBgBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource NamesBarActiveBorderBrush}"/>
+            </Style>
+            <Style Selector="Button#NameConflictButton">
+                <Setter Property="Background" Value="{DynamicResource WarningBannerBgBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource WarningBannerBorderBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource WarningBannerTextBrush}"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+            </Style>
+            <Style Selector="Button#NameConflictButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                <Setter Property="Background" Value="{DynamicResource WarningBannerBgBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource WarningBannerBorderBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource WarningBannerTextBrush}"/>
+                <Setter Property="Opacity" Value="0.9"/>
+            </Style>
+        </Border.Styles>
+
+        <StackPanel Spacing="4">
+            <Grid x:Name="LayoutGrid"
+                  ColumnDefinitions="Auto,*,Auto"
+                  RowDefinitions="Auto,Auto">
+                <!-- Nút thu gọn / mở rộng thanh -->
+                <Button x:Name="ToggleCollapseButton"
+                        Grid.Row="0"
+                        Grid.Column="0"
+                        Click="OnToggleCollapseClick"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Padding="4,4"
+                        VerticalAlignment="Center"
+                        ToolTip.Tip="{Binding NoteText}">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <TextBlock x:Name="CollapseGlyph"
+                                   Text="▾"
+                                   FontSize="12"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock Text="Tên trên bản in"
+                                   FontWeight="Bold"
+                                   FontSize="13"
+                                   VerticalAlignment="Center"/>
+                        <Border IsVisible="{Binding HasGlobal}"
+                                Background="{DynamicResource PillBgBrush}"
+                                BorderBrush="{DynamicResource PillBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Padding="6,1"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="Đang ghi đè"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource RenamedAccentBrush}"
+                                       FontWeight="SemiBold"/>
+                        </Border>
+                    </StackPanel>
+                </Button>
+
+                <!-- 2 ô nhập Dự án & Công trình (co giãn chia đều) -->
+                <Grid x:Name="InputsGrid"
+                      Grid.Row="0"
+                      Grid.Column="1"
+                      ColumnDefinitions="Auto,*,Auto,*"
+                      ColumnSpacing="8"
+                      Margin="10,0,10,0"
+                      VerticalAlignment="Center">
+                    <TextBlock Grid.Column="0"
+                               Text="Dự án:"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"/>
+                    <TextBox x:Name="NameDuAnBox"
+                             Grid.Column="1"
+                             Text="{Binding DuAn, Mode=TwoWay}"
+                             Watermark="{Binding DuAnHint}"
+                             TextWrapping="NoWrap"
+                             AcceptsReturn="False"
+                             VerticalAlignment="Center">
+                        <ToolTip.Tip>
+                            <MultiBinding Converter="{x:Static views:NamesBarView.NameTipConverter}">
+                                <Binding Path="DuAn"/>
+                                <Binding Path="DuAnHint"/>
+                            </MultiBinding>
+                        </ToolTip.Tip>
+                    </TextBox>
+
+                    <TextBlock Grid.Column="2"
+                               Text="Công trình:"
+                               FontWeight="SemiBold"
+                               Margin="4,0,0,0"
+                               VerticalAlignment="Center"/>
+                    <TextBox x:Name="NameCongTrinhBox"
+                             Grid.Column="3"
+                             Text="{Binding CongTrinh, Mode=TwoWay}"
+                             Watermark="{Binding CongTrinhHint}"
+                             TextWrapping="NoWrap"
+                             AcceptsReturn="False"
+                             VerticalAlignment="Center">
+                        <ToolTip.Tip>
+                            <MultiBinding Converter="{x:Static views:NamesBarView.NameTipConverter}">
+                                <Binding Path="CongTrinh"/>
+                                <Binding Path="CongTrinhHint"/>
+                            </MultiBinding>
+                        </ToolTip.Tip>
+                    </TextBox>
+                </Grid>
+
+                <!-- Nút hành động + nút cảnh báo lệch tên -->
+                <StackPanel x:Name="ButtonsPanel"
+                            Grid.Row="0"
+                            Grid.Column="2"
+                            Orientation="Horizontal"
+                            Spacing="6"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center">
+                    <Button x:Name="NameTakeButton"
+                            Content="Lấy từ file đang chọn"
+                            Command="{Binding TakeFromSelected}"
+                            IsEnabled="{Binding CanTakeFromSelected}"
+                            Padding="10,5"
+                            ToolTip.Tip="Điền tên dự án / công trình gốc của file đang chọn vào 2 ô bên cạnh"/>
+                    <Button x:Name="NameClearButton"
+                            Content="Xoá"
+                            Command="{Binding Clear}"
+                            Padding="10,5"
+                            ToolTip.Tip="Xoá tên chung (quay lại giữ tên trong từng file)"/>
+                    <Button x:Name="NameConflictButton"
+                            IsVisible="{Binding HasConflicts}"
+                            Click="OnConflictButtonClick"
+                            Padding="10,5"
+                            ToolTip.Tip="Bấm để xem các tên khác nhau giữa các file và chọn tên chung">
+                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                            <TextBlock Text="⚠"
+                                       Foreground="{DynamicResource StatusWarningBrush}"
+                                       FontWeight="Bold"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding ConflictText}"
+                                       Foreground="{DynamicResource WarningBannerTextBrush}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Dòng nhắc nhỏ dưới thanh -->
+            <TextBlock x:Name="NoteLine"
+                       Text="{Binding NoteText}"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       TextTrimming="CharacterEllipsis"
+                       Margin="4,0,0,0"/>
+        </StackPanel>
+    </Border>
+</UserControl>

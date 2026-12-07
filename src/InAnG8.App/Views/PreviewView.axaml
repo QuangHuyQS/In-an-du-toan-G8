@@ -1,0 +1,140 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:InAnG8.App.ViewModels"
+             x:Class="InAnG8.App.Views.PreviewView"
+             x:DataType="vm:PreviewViewModel"
+             Focusable="True"
+             KeyDown="OnPreviewKeyDown">
+    <Border BorderBrush="{DynamicResource PanelBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="6"
+            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
+            <!-- Thanh tiêu đề + chọn PDF + điều hướng trang + phóng to/thu nhỏ -->
+            <Border Grid.Row="0"
+                    Padding="10,8"
+                    Background="{DynamicResource PanelHeaderBrush}"
+                    BorderBrush="{DynamicResource PanelBorderBrush}"
+                    BorderThickness="0,0,0,1">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{Binding Title}"
+                               FontWeight="Bold"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding Title}"
+                               VerticalAlignment="Center"/>
+
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ComboBox ItemsSource="{Binding PdfNames}"
+                                  SelectedIndex="{Binding PdfIndex, Mode=TwoWay}"
+                                  IsVisible="{Binding HasManyPdfs}"
+                                  MinWidth="120"
+                                  MaxWidth="220"
+                                  Margin="0,2,8,2"
+                                  VerticalAlignment="Center"/>
+
+                        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2,8,2" VerticalAlignment="Center">
+                            <Button Content="◀"
+                                    ToolTip.Tip="Trang trước (← / PageUp)"
+                                    Command="{Binding PrevPage}"
+                                    IsEnabled="{Binding CanPrev}"
+                                    Padding="8,4"/>
+                            <TextBlock Text="{Binding PageText}"
+                                       VerticalAlignment="Center"
+                                       Margin="4,0"
+                                       MinWidth="72"
+                                       TextAlignment="Center"/>
+                            <Button Content="▶"
+                                    ToolTip.Tip="Trang sau (→ / PageDown)"
+                                    Command="{Binding NextPage}"
+                                    IsEnabled="{Binding CanNext}"
+                                    Padding="8,4"/>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding PaperText}"
+                                   IsVisible="{Binding PaperText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding PaperText}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,2,8,2"/>
+
+                        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2,0,2" VerticalAlignment="Center">
+                            <Button Content="−"
+                                    ToolTip.Tip="Thu nhỏ"
+                                    Click="OnZoomOutClick"
+                                    Padding="8,4"/>
+                            <Button x:Name="FitButton"
+                                    Content="Vừa"
+                                    ToolTip.Tip="Vừa khung"
+                                    Click="OnZoomFitClick"
+                                    Padding="8,4"/>
+                            <Button Content="+"
+                                    ToolTip.Tip="Phóng to"
+                                    Click="OnZoomInClick"
+                                    Padding="8,4"/>
+                        </StackPanel>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Dải cảnh báo vàng khi lựa chọn đã thay đổi -->
+            <Border Grid.Row="1"
+                    IsVisible="{Binding HasBanner}"
+                    Background="{DynamicResource WarningBannerBgBrush}"
+                    BorderBrush="{DynamicResource WarningBannerBorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="10,6">
+                <TextBlock Text="{Binding Banner}"
+                           Foreground="{DynamicResource WarningBannerTextBrush}"
+                           FontSize="12"
+                           TextWrapping="Wrap"/>
+            </Border>
+
+            <!-- Khung hiển thị trang PDF -->
+            <Grid Grid.Row="2" Background="{DynamicResource PreviewViewportBrush}">
+                <ScrollViewer x:Name="PageScroll"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Disabled"
+                              Padding="8">
+                    <Border x:Name="PaperBorder"
+                            Background="#FFFFFF"
+                            BorderBrush="{DynamicResource PreviewPaperBorderBrush}"
+                            BorderThickness="1"
+                            BoxShadow="0 2 10 0 #38000000"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Margin="10"
+                            IsVisible="{Binding Page, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <Image x:Name="PageImage"
+                               Source="{Binding Page}"
+                               Stretch="Uniform"/>
+                    </Border>
+                </ScrollViewer>
+
+                <!-- Thông báo giữa khung khi chưa có trang -->
+                <Border IsVisible="{Binding HasMessage}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Padding="20,14"
+                        MaxWidth="360">
+                    <StackPanel Spacing="10" HorizontalAlignment="Center">
+                        <ProgressBar IsIndeterminate="True"
+                                     IsVisible="{Binding Loading}"
+                                     Width="180"/>
+                        <TextBlock Text="{Binding Message}"
+                                   TextWrapping="Wrap"
+                                   TextAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Thanh tiến độ mỏng khi đang lật trang -->
+            <ProgressBar Grid.Row="3"
+                         IsIndeterminate="True"
+                         IsVisible="{Binding Loading}"
+                         Height="3"/>
+        </Grid>
+    </Border>
+</UserControl>

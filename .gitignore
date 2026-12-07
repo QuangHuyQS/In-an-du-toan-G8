@@ -1,10 +1,14 @@
-gen/
-*.bak*
-Copy of *
-FILE_TONG_IN_G8_V6.xlsm
-FILE_TONG_IN_G8_V6.1.xlsm
-FILE_TONG_IN_G8_V6.2.xlsm
-FILE_TONG_IN_G8_V6.3.xlsm
-~$*
+﻿bin/
+obj/
+*.user
+.vs/
+out/
+tmp/
+*.pdf
+tools/golden/build/*.xlsm
+tools/golden/build/gen/
+ui/agy_*.log
+ui/anh_*/
+
+# bản đóng gói (dựng lại bằng installer/dong_goi.ps1)
 dist/
-_LUU_TRU_FORM_CU/

@@ -1,0 +1,514 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:InAnG8.App.ViewModels"
+             xmlns:views="using:InAnG8.App.Views"
+             x:Class="InAnG8.App.Views.Tab1View"
+             x:DataType="vm:Tab1ViewModel">
+    <UserControl.Styles>
+        <Style Selector="TextBox.hmRename.renamed">
+            <Setter Property="FontStyle" Value="Italic"/>
+            <Setter Property="Foreground" Value="{DynamicResource RenamedAccentBrush}"/>
+        </Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="Auto,*">
+        <!-- Thanh công cụ trên cùng -->
+        <Border Grid.Row="0"
+                Padding="10,8"
+                Background="{DynamicResource PanelHeaderBrush}"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="0,0,0,1">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="+ Thêm file" Click="OnAddFilesClick" ToolTip.Tip="Thêm file dự toán (Ctrl+O)"/>
+                <Button Content="+ Thêm thư mục" Click="OnAddFolderClick"/>
+                <Button Content="Bỏ file" Command="{Binding RemoveSelected}" IsEnabled="{Binding HasSelected}" ToolTip.Tip="Bỏ file đang chọn (Delete)"/>
+                <Button Content="Xóa hết" Command="{Binding ClearAll}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- 3 vùng chính: Cây file | Tùy chọn | Xem trước -->
+        <Grid x:Name="SplitGrid" Grid.Row="1" Margin="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="0.9*" MinWidth="230"/>
+                <ColumnDefinition Width="6"/>
+                <ColumnDefinition Width="1.2*" MinWidth="435"/>
+                <ColumnDefinition Width="6"/>
+                <ColumnDefinition Width="1.3*" MinWidth="220"/>
+            </Grid.ColumnDefinitions>
+            <!-- Cột trái: Cây file -->
+            <Border Grid.Column="0"
+                    ClipToBounds="True"
+                    BorderBrush="{DynamicResource PanelBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    DragDrop.AllowDrop="True"
+                    DragDrop.DragOver="OnTreeDragOver"
+                    DragDrop.Drop="OnTreeDrop">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Border Grid.Row="0"
+                            Padding="10,8"
+                            Background="{DynamicResource PanelHeaderBrush}"
+                            BorderBrush="{DynamicResource PanelBorderBrush}"
+                            BorderThickness="0,0,0,1">
+                        <TextBlock Text="Danh sách file dự toán" FontWeight="Bold"/>
+                    </Border>
+
+                    <TreeView x:Name="FileTree"
+                              Grid.Row="1"
+                              ItemsSource="{Binding Files}"
+                              SelectionChanged="OnFileTreeSelectionChanged"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                              Padding="4">
+                        <TreeView.Styles>
+                            <Style Selector="TreeViewItem">
+                            </Style>
+                        </TreeView.Styles>
+                        <TreeView.DataTemplates>
+                            <TreeDataTemplate x:DataType="vm:FileEntry" ItemsSource="{Binding Hms}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2" ToolTip.Tip="{Binding Path}">
+                                    <CheckBox Grid.Column="0"
+                                              IsThreeState="False"
+                                              IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,6,0"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding Name}"
+                                                       FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <Border Grid.Column="1"
+                                                    IsVisible="{Binding CoDoiTenHm}"
+                                                    Background="{DynamicResource PillBgBrush}"
+                                                    BorderBrush="{DynamicResource PillBorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="4"
+                                                    Padding="5,0"
+                                                    VerticalAlignment="Center"
+                                                    ToolTip.Tip="File có hạng mục đã đổi tên khi in">
+                                                <TextBlock Text="đã đổi tên"
+                                                           FontSize="10.5"
+                                                           Foreground="{DynamicResource RenamedAccentBrush}"
+                                                           FontWeight="SemiBold"/>
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock Text="{Binding KindText}"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2"
+                                               Text="{Binding Status, Converter={x:Static views:StatusConverters.BadgeText}}"
+                                               Tag="{Binding Status, Converter={x:Static views:StatusConverters.Kind}}"
+                                               IsVisible="{Binding Status, Converter={x:Static views:Tab1View.ShowStatusConverter}}"
+                                               ToolTip.Tip="{Binding Status}"
+                                               FontSize="11"
+                                               TextTrimming="CharacterEllipsis"
+                                               MaxWidth="110"
+                                               VerticalAlignment="Center"
+                                               Margin="8,0,4,0"/>
+                                </Grid>
+                            </TreeDataTemplate>
+                            <DataTemplate x:DataType="vm:HmEntry">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4" Margin="0,1" ToolTip.Tip="{Binding Text}">
+                                    <CheckBox Grid.Column="0"
+                                              IsThreeState="False"
+                                              IsChecked="{Binding On, Mode=TwoWay}"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,2,0"/>
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding Text}"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <Border Grid.Column="2"
+                                            IsVisible="{Binding DaDoiTen}"
+                                            Background="{DynamicResource PillBgBrush}"
+                                            BorderBrush="{DynamicResource PillBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="4"
+                                            Padding="5,0"
+                                            VerticalAlignment="Center"
+                                            ToolTip.Tip="{Binding TenGocTip}">
+                                        <TextBlock Text="đã đổi tên"
+                                                   FontSize="10.5"
+                                                   Foreground="{DynamicResource RenamedAccentBrush}"
+                                                   FontWeight="SemiBold"/>
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </TreeView.DataTemplates>
+                    </TreeView>
+
+                    <Border Grid.Row="2"
+                            Padding="10,6"
+                            Background="{DynamicResource PanelHeaderBrush}"
+                            BorderBrush="{DynamicResource PanelBorderBrush}"
+                            BorderThickness="0,1,0,0">
+                        <TextBlock Text="Kéo-thả file hoặc thư mục Excel vào đây"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   HorizontalAlignment="Center"/>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Classes="splitter" ResizeDirection="Columns" DoubleTapped="OnSplitterDoubleTapped"/>
+
+            <!-- Cột giữa: Tùy chọn file đang chọn + tùy chọn chung -->
+            <Border Grid.Column="2"
+                    ClipToBounds="True"
+                    BorderBrush="{DynamicResource PanelBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                <Grid RowDefinitions="*,Auto">
+                    <!-- Phần trên: Tùy chọn riêng của file đang chọn -->
+                    <ScrollViewer Grid.Row="0" Padding="12">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Chọn một file bên trái để chỉnh sheet cần in."
+                                       IsVisible="{Binding !HasSelected}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,12"/>
+
+                            <StackPanel IsVisible="{Binding HasSelected}">
+                                <StackPanel DataContext="{Binding Selected}"
+                                            x:DataType="vm:FileEntry"
+                                            Spacing="10">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding KindText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+
+                                <!-- Ghi đè tên dự án / công trình riêng file này (mặc định thu gọn) -->
+                                <Expander x:Name="FileNamesExpander"
+                                          IsExpanded="False"
+                                          HorizontalAlignment="Stretch"
+                                          Padding="8,6">
+                                    <Expander.Header>
+                                        <StackPanel Spacing="1">
+                                            <TextBlock Text="Tên trên bản in (file này)"
+                                                       FontWeight="Bold"
+                                                       FontSize="12.5"/>
+                                            <TextBlock Text="{Binding NamesSummary}"
+                                                       FontSize="11.5"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </Expander.Header>
+                                    <StackPanel Spacing="8" Margin="0,4,0,0">
+                                        <!-- Dự án -->
+                                        <StackPanel Spacing="4">
+                                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                <TextBlock Text="Dự án sẽ in:" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                                                <Border Background="{DynamicResource PillBgBrush}"
+                                                        BorderBrush="{DynamicResource PillBorderBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="4"
+                                                        Padding="6,1"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding DuAnNguon}"
+                                                               FontSize="11"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding ShownDuAn}"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                <TextBox x:Name="FileDuAnBox"
+                                                         Grid.Column="0"
+                                                         Text="{Binding DuAnRieng, Mode=TwoWay}"
+                                                         Watermark="Ghi đè riêng file này (trống = theo tên chung)"
+                                                         ToolTip.Tip="{Binding DuAnGoc}"
+                                                         TextWrapping="NoWrap"
+                                                         AcceptsReturn="False"/>
+                                                <Button Grid.Column="1"
+                                                        Content="Bỏ ghi đè"
+                                                        Command="{Binding BoGhiDeDuAn}"
+                                                        IsEnabled="{Binding HasDuAnRieng}"
+                                                        Padding="10,4"
+                                                        FontSize="12"/>
+                                            </Grid>
+                                        </StackPanel>
+
+                                        <!-- Công trình -->
+                                        <StackPanel Spacing="4">
+                                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                <TextBlock Text="Công trình sẽ in:" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                                                <Border Background="{DynamicResource PillBgBrush}"
+                                                        BorderBrush="{DynamicResource PillBorderBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="4"
+                                                        Padding="6,1"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding CongTrinhNguon}"
+                                                               FontSize="11"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding ShownCongTrinh}"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                <TextBox x:Name="FileCongTrinhBox"
+                                                         Grid.Column="0"
+                                                         Text="{Binding CongTrinhRieng, Mode=TwoWay}"
+                                                         Watermark="Ghi đè riêng file này (trống = theo tên chung)"
+                                                         ToolTip.Tip="{Binding CongTrinhGoc}"
+                                                         TextWrapping="NoWrap"
+                                                         AcceptsReturn="False"/>
+                                                <Button Grid.Column="1"
+                                                        Content="Bỏ ghi đè"
+                                                        Command="{Binding BoGhiDeCongTrinh}"
+                                                        IsEnabled="{Binding HasCongTrinhRieng}"
+                                                        Padding="10,4"
+                                                        FontSize="12"/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Expander>
+
+                                <!-- File 1 hạng mục -->
+                                <StackPanel IsVisible="{Binding IsOneHm}" Spacing="6">
+                                    <StackPanel Spacing="4" Margin="0,0,0,4">
+                                        <TextBlock Text="Tên hạng mục khi in:" FontWeight="SemiBold"/>
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                            <TextBox x:Name="HmName1Box"
+                                                     Grid.Column="0"
+                                                     Text="{Binding HmTen1Sua, Mode=TwoWay}"
+                                                     Watermark="{Binding HmName1}"
+                                                     ToolTip.Tip="{Binding HmName1}"
+                                                     TextWrapping="NoWrap"
+                                                     AcceptsReturn="False"/>
+                                            <Button Grid.Column="1"
+                                                    Content="↺ Về tên gốc"
+                                                    Command="{Binding VeTenGoc1}"
+                                                    IsEnabled="{Binding DaDoiTen1}"
+                                                    Padding="8,4"
+                                                    FontSize="12"/>
+                                        </Grid>
+                                    </StackPanel>
+                                    <TextBlock Text="Chọn sheet &amp; thứ tự in (file 1 hạng mục):" FontWeight="Bold"/>
+                                    <ItemsControl ItemsSource="{Binding Sheets1}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:SheetOption">
+                                                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="0,2">
+                                                    <CheckBox Grid.Column="0"
+                                                              IsChecked="{Binding On, Mode=TwoWay}"
+                                                              IsEnabled="{Binding Exists}"
+                                                              VerticalAlignment="Center"
+                                                              Margin="0,0,8,0"/>
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{Binding Label}"
+                                                               VerticalAlignment="Center"
+                                                               IsEnabled="{Binding Exists}"/>
+                                                    <TextBlock Grid.Column="2"
+                                                               Text="(không có)"
+                                                               IsVisible="{Binding !Exists}"
+                                                               FontSize="11"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               VerticalAlignment="Center"
+                                                               Margin="6,0"/>
+                                                    <Button Grid.Column="3"
+                                                            Classes="mini"
+                                                            Content="▲"
+                                                            Click="OnMove1UpClick"
+                                                            Margin="2,0"/>
+                                                    <Button Grid.Column="4"
+                                                            Classes="mini"
+                                                            Content="▼"
+                                                            Click="OnMove1DownClick"
+                                                            Margin="2,0"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <!-- File nhiều hạng mục -->
+                                <StackPanel IsVisible="{Binding IsNHm}" Spacing="10">
+                                    <TextBlock Text="Chọn sheet theo từng hạng mục (bấm tiêu đề cột để chọn/bỏ cả cột):"
+                                               FontWeight="Bold"
+                                               TextWrapping="Wrap"/>
+
+                                    <!-- Tiêu đề cột lưới HM x sheet -->
+                                    <Grid ColumnDefinitions="*,38,38,38,38,38,38">
+                                        <TextBlock Grid.Column="0" Text="Hạng mục" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="1" Classes="colhdr" Content="THKP" Tag="1" Click="OnToggleColumnClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                                        <Button Grid.Column="2" Classes="colhdr" Content="GTH" Tag="2" Click="OnToggleColumnClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                                        <Button Grid.Column="3" Classes="colhdr" Content="ĐGCT" Tag="3" Click="OnToggleColumnClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                                        <Button Grid.Column="4" Classes="colhdr" Content="CT" Tag="4" Click="OnToggleColumnClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                                        <Button Grid.Column="5" Classes="colhdr" Content="GT" Tag="5" Click="OnToggleColumnClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                                        <Button Grid.Column="6" Classes="colhdr" Content="TB" Tag="6" Click="OnToggleColumnClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                                    </Grid>
+
+                                    <ItemsControl ItemsSource="{Binding Hms}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:HmEntry">
+                                                <Grid ColumnDefinitions="*,38,38,38,38,38,38"
+                                                      Margin="0,2"
+                                                      Opacity="{Binding On, Converter={x:Static views:Tab1View.RowOpacityConverter}}">
+                                                    <Grid Grid.Column="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4" VerticalAlignment="Center">
+                                                        <CheckBox Grid.Column="0"
+                                                                  IsChecked="{Binding On, Mode=TwoWay}"
+                                                                  VerticalAlignment="Center"
+                                                                  Margin="0"/>
+                                                        <Grid Grid.Column="1" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="4" VerticalAlignment="Center">
+                                                            <TextBlock Grid.Column="0"
+                                                                       Text="{Binding Index, StringFormat='HM {0}:'}"
+                                                                       FontSize="12"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                       VerticalAlignment="Center"/>
+                                                            <Ellipse Grid.Column="1"
+                                                                     Width="6"
+                                                                     Height="6"
+                                                                     IsVisible="{Binding DaDoiTen}"
+                                                                     Fill="{DynamicResource RenamedAccentBrush}"
+                                                                     VerticalAlignment="Center"/>
+                                                            <TextBox Grid.Column="2"
+                                                                     Classes="hmRename"
+                                                                     Classes.renamed="{Binding DaDoiTen}"
+                                                                     Text="{Binding TenSua, Mode=TwoWay}"
+                                                                     ToolTip.Tip="{Binding TenGocTip}"
+                                                                     TextWrapping="Wrap"
+                                                                     AcceptsReturn="False"
+                                                                     Padding="4,2"
+                                                                     MinHeight="24"
+                                                                     VerticalAlignment="Center">
+                                                                <TextBox.ContextMenu>
+                                                                    <ContextMenu>
+                                                                        <MenuItem Header="↺ Về tên gốc"
+                                                                                  Command="{Binding VeTenGoc}"
+                                                                                  IsEnabled="{Binding DaDoiTen}"/>
+                                                                    </ContextMenu>
+                                                                </TextBox.ContextMenu>
+                                                            </TextBox>
+                                                        </Grid>
+                                                        <Button Grid.Column="2"
+                                                                Classes="mini"
+                                                                Content="↺"
+                                                                Command="{Binding VeTenGoc}"
+                                                                IsVisible="{Binding DaDoiTen}"
+                                                                ToolTip.Tip="Về tên gốc"
+                                                                VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                    <CheckBox Grid.Column="1" IsChecked="{Binding Cells[0].On, Mode=TwoWay}" IsEnabled="{Binding Cells[0].Exists}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    <CheckBox Grid.Column="2" IsChecked="{Binding Cells[1].On, Mode=TwoWay}" IsEnabled="{Binding Cells[1].Exists}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    <CheckBox Grid.Column="3" IsChecked="{Binding Cells[2].On, Mode=TwoWay}" IsEnabled="{Binding Cells[2].Exists}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    <CheckBox Grid.Column="4" IsChecked="{Binding Cells[3].On, Mode=TwoWay}" IsEnabled="{Binding Cells[3].Exists}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    <CheckBox Grid.Column="5" IsChecked="{Binding Cells[4].On, Mode=TwoWay}" IsEnabled="{Binding Cells[4].Exists}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    <CheckBox Grid.Column="6" IsChecked="{Binding Cells[5].On, Mode=TwoWay}" IsEnabled="{Binding Cells[5].Exists}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock Text="Nhấp ô tên để sửa khi in · Chuột phải hoặc ↺ để về tên gốc · Chữ nghiêng = đã đổi"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               TextWrapping="Wrap"/>
+
+                                    <Border Height="1" Background="{DynamicResource PanelBorderBrush}" Margin="0,4"/>
+
+                                    <TextBlock Text="Thứ tự sheet trong PDF mỗi hạng mục:" FontWeight="Bold"/>
+                                    <ItemsControl ItemsSource="{Binding OrderN}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:SheetOption">
+                                                <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,1">
+                                                    <TextBlock Grid.Column="0"
+                                                               Text="{Binding Label}"
+                                                               VerticalAlignment="Center"
+                                                               IsEnabled="{Binding Exists}"/>
+                                                    <Button Grid.Column="1"
+                                                            Classes="mini"
+                                                            Content="▲"
+                                                            Click="OnMoveNUpClick"
+                                                            Margin="2,0"/>
+                                                    <Button Grid.Column="2"
+                                                            Classes="mini"
+                                                            Content="▼"
+                                                            Click="OnMoveNDownClick"
+                                                            Margin="2,0"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Phần dưới: Tùy chọn chung + nút hành động -->
+                    <StackPanel Grid.Row="1">
+                        <Border Padding="12,6"
+                                Background="{DynamicResource PanelHeaderBrush}"
+                                BorderBrush="{DynamicResource PanelBorderBrush}"
+                                BorderThickness="0,1,0,1">
+                            <TextBlock Text="Tùy chọn chung" FontWeight="Bold"/>
+                        </Border>
+                        <StackPanel Spacing="8" Margin="12,10,12,12">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                <TextBlock Grid.Column="0" Text="Lưu vào:" VerticalAlignment="Center"/>
+                                <TextBox Grid.Column="1"
+                                         Text="{Binding OutFolder, Mode=TwoWay}"
+                                         Watermark="Mặc định: cạnh file gốc"/>
+                                <Button Grid.Column="2" Content="Chọn" Click="OnBrowseOutFolderClick"/>
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal" Spacing="16">
+                                <RadioButton GroupName="Tab1PdfMode"
+                                             Content="Mỗi HM 1 PDF"
+                                             IsChecked="{Binding Tach, Mode=TwoWay}"/>
+                                <RadioButton GroupName="Tab1PdfMode"
+                                             Content="Ghép 1 PDF"
+                                             IsChecked="{Binding Ghep, Mode=TwoWay}"/>
+                            </StackPanel>
+
+                            <CheckBox Content="Tên PDF kèm tên hạng mục"
+                                      IsChecked="{Binding TenHM, Mode=TwoWay}"/>
+                            <CheckBox Content="Giá tổng hợp: in cột Tổng cộng"
+                                      IsChecked="{Binding TongCot, Mode=TwoWay}"/>
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="8"
+                                        ToolTip.Tip="Khổ giấy cho mọi sheet khi in. Bản 7.1 luôn in A4; hướng dọc / ngang vẫn theo từng sheet.">
+                                <TextBlock Text="Khổ giấy:" VerticalAlignment="Center"/>
+                                <ComboBox ItemsSource="{Binding PaperChoices}"
+                                          SelectedIndex="{Binding PaperIndex, Mode=TwoWay}"
+                                          Width="80"/>
+                            </StackPanel>
+                            <CheckBox Content="Mở thư mục sau khi xuất"
+                                      IsChecked="{Binding OpenFolderAfter, Mode=TwoWay}"/>
+
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                                <Button Classes="secondary"
+                                        Content="Xem trước"
+                                        Command="{Binding PreviewSelectedAsync}"
+                                        IsEnabled="{Binding CanPreview}"
+                                        ToolTip.Tip="Xem trước file đang chọn (F5)"/>
+                                <Button Classes="accent"
+                                        Content="{Binding ExportText}"
+                                        Command="{Binding ExportAsync}"
+                                        IsEnabled="{Binding CanExport}"
+                                        ToolTip.Tip="Xuất PDF các file đã chọn (Ctrl+Enter)"/>
+                                <Button Content="■ Dừng"
+                                        Command="{Binding Stop}"
+                                        IsVisible="{Binding Exporting}"
+                                        ToolTip.Tip="Dừng xuất PDF (Esc)"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <GridSplitter Grid.Column="3" Classes="splitter" ResizeDirection="Columns" DoubleTapped="OnSplitterDoubleTapped"/>
+
+            <!-- Cột phải: Xem trước -->
+            <views:PreviewView Grid.Column="4" DataContext="{Binding Preview}"/>
+        </Grid>
+    </Grid>
+</UserControl>

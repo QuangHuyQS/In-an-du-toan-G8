@@ -1,0 +1,588 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:InAnG8.App.ViewModels"
+        xmlns:views="using:InAnG8.App.Views"
+        mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="850"
+        Width="1400" Height="850"
+        MinWidth="1000" MinHeight="650"
+        x:Class="InAnG8.App.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="avares://InAnG8.App/Assets/icon.png"
+        Title="In ấn dự toán G8 – bản 8">
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" MinHeight="440"/>
+            <RowDefinition Height="6"/>
+            <RowDefinition Height="0"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <!-- Vùng thanh tên chung + tab chính -->
+        <Grid Grid.Row="0" RowDefinitions="Auto,Auto,*">
+            <!-- Dải thông báo hướng dẫn LibreOffice / cảnh báo phông -->
+            <StackPanel Grid.Row="0">
+                <Border IsVisible="{Binding ShowLibreGuide}"
+                        Margin="8,6,8,0"
+                        Background="{DynamicResource WarningBannerBgBrush}"
+                        BorderBrush="{DynamicResource WarningBannerBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="10,6">
+                    <StackPanel>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <TextBlock Grid.Column="0"
+                                       Text="⚠"
+                                       Foreground="{DynamicResource StatusWarningBrush}"
+                                       FontSize="14"
+                                       FontWeight="Bold"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1"
+                                       Text="Chưa có Excel hoặc LibreOffice để in. Cài LibreOffice (miễn phí) để in."
+                                       Foreground="{DynamicResource WarningBannerTextBrush}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                                <Button x:Name="ToggleGuideBtn"
+                                        Content="Xem hướng dẫn"
+                                        Click="OnToggleGuideClick"
+                                        Padding="10,3"
+                                        FontSize="12"/>
+                                <Button Content="Tải LibreOffice"
+                                        Command="{Binding OpenLibreDownload}"
+                                        Padding="10,3"
+                                        FontSize="12"/>
+                                <Button Content="Kiểm tra lại"
+                                        Command="{Binding RecheckHosts}"
+                                        Padding="10,3"
+                                        FontSize="12"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock x:Name="LibreGuideDetail"
+                                   Text="{Binding LibreGuideText}"
+                                   Foreground="{DynamicResource WarningBannerTextBrush}"
+                                   IsVisible="False"
+                                   TextWrapping="Wrap"
+                                   FontSize="12"
+                                   Margin="20,6,0,2"/>
+                    </StackPanel>
+                </Border>
+
+                <Border IsVisible="{Binding HasFontWarning}"
+                        Margin="8,4,8,0"
+                        Background="{DynamicResource WarningBannerBgBrush}"
+                        BorderBrush="{DynamicResource WarningBannerBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="10,6">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <TextBlock Grid.Column="0"
+                                   Text="⚠"
+                                   Foreground="{DynamicResource StatusWarningBrush}"
+                                   FontSize="14"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding FontWarning}"
+                                   Foreground="{DynamicResource WarningBannerTextBrush}"
+                                   TextWrapping="Wrap"
+                                   FontSize="12"
+                                   VerticalAlignment="Center"/>
+                        <Button Grid.Column="2"
+                                Content="Kiểm tra lại"
+                                Command="{Binding RecheckHosts}"
+                                Padding="10,3"
+                                FontSize="12"
+                                VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- Thanh «Tên trên bản in» dùng chung 2 tab -->
+            <views:NamesBarView x:Name="NamesBarControl"
+                                Grid.Row="1"
+                                DataContext="{Binding Names}"/>
+
+            <Grid Grid.Row="2">
+                <TabControl Padding="0" SelectedIndex="{Binding TabIndex, Mode=TwoWay}">
+                    <TabItem Header="In file / thư mục" ToolTip.Tip="Chuyển tab (Ctrl+1)">
+                        <views:Tab1View x:Name="Tab1ViewControl" DataContext="{Binding Tab1}"/>
+                    </TabItem>
+                    <TabItem Header="In theo file tổng" ToolTip.Tip="Chuyển tab (Ctrl+2)">
+                        <views:Tab2View x:Name="Tab2ViewControl" DataContext="{Binding Tab2}"/>
+                    </TabItem>
+                </TabControl>
+
+                <StackPanel Orientation="Horizontal"
+                            Spacing="8"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Margin="0,6,10,0">
+                    <Button x:Name="HostButton"
+                            Padding="10,5"
+                            CornerRadius="6"
+                            Background="{DynamicResource TopUtilBgBrush}"
+                            BorderBrush="{DynamicResource TopUtilBorderBrush}"
+                            BorderThickness="1"
+                            Classes.warn="{Binding !HostAvailable}"
+                            VerticalAlignment="Center"
+                            ToolTip.Tip="Chọn máy in nền (Excel / LibreOffice)">
+                        <Button.Styles>
+                            <Style Selector="Button#HostButton TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                <Setter Property="FontWeight" Value="Medium"/>
+                            </Style>
+                            <Style Selector="Button#HostButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                                <Setter Property="Background" Value="{DynamicResource TopUtilBgHoverBrush}"/>
+                            </Style>
+                            <Style Selector="Button#HostButton.warn">
+                                <Setter Property="Background" Value="{DynamicResource WarningBannerBgBrush}"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource WarningBannerBorderBrush}"/>
+                            </Style>
+                            <Style Selector="Button#HostButton.warn TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                            </Style>
+                        </Button.Styles>
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding HostText}" FontSize="12.5" VerticalAlignment="Center"/>
+                            <TextBlock Text="▾" FontSize="11" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight">
+                                <StackPanel Spacing="8" Width="320">
+                                    <TextBlock Text="Máy in nền" FontWeight="SemiBold" FontSize="13"/>
+                                    <ComboBox ItemsSource="{Binding HostChoices}"
+                                              SelectedIndex="{Binding HostChoice, Mode=TwoWay}"
+                                              HorizontalAlignment="Stretch"/>
+                                    <TextBlock Text="{Binding HostNote}"
+                                               FontSize="11.5"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               TextWrapping="Wrap"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button Content="Kiểm tra lại"
+                                                Command="{Binding RecheckHosts}"
+                                                Padding="10,4"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
+                    <Button x:Name="HelpButton"
+                            Content="?"
+                            FontWeight="Bold"
+                            FontSize="14"
+                            Width="30"
+                            Height="30"
+                            Padding="0"
+                            CornerRadius="15"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource TopUtilBgBrush}"
+                            BorderBrush="{DynamicResource TopUtilBorderBrush}"
+                            BorderThickness="1"
+                            Foreground="{DynamicResource TextPrimaryBrush}"
+                            ToolTip.Tip="Hướng dẫn &amp; Bố cục (F1)">
+                        <Button.Styles>
+                            <Style Selector="Button#HelpButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                                <Setter Property="Background" Value="{DynamicResource TopUtilBgHoverBrush}"/>
+                            </Style>
+                        </Button.Styles>
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem Header="Hướng dẫn / Màn chào (F1)" Command="{Binding OpenWelcome}"/>
+                                <MenuItem Header="Xem video hướng dẫn" Command="{Binding OpenVideo}" IsVisible="{Binding HasVideo}"/>
+                                <Separator/>
+                                <MenuItem Header="Bố cục mặc định" Click="OnResetLayoutClick"/>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <GridSplitter Grid.Row="1"
+                      Classes="splitter"
+                      IsVisible="{Binding LogVisible}"
+                      ResizeDirection="Rows"
+                      DoubleTapped="OnLogSplitterDoubleTapped"/>
+
+        <!-- Khung nhật ký thu/mở -->
+        <Border Grid.Row="2"
+                IsVisible="{Binding LogVisible}"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Background="{DynamicResource LayerFillColorAltBrush}">
+            <Grid RowDefinitions="Auto,*">
+                <Border Grid.Row="0"
+                        Padding="12,5"
+                        Background="{DynamicResource PanelHeaderBrush}"
+                        BorderBrush="{DynamicResource PanelBorderBrush}"
+                        BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="Nhật ký xử lý"
+                                   FontSize="12"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                            <Button Content="Xóa nhật ký"
+                                    Command="{Binding ClearLog}"
+                                    Padding="8,2"
+                                    FontSize="11"/>
+                            <Button Content="Đóng"
+                                    Command="{Binding ToggleLog}"
+                                    ToolTip.Tip="Đóng nhật ký (Ctrl+L)"
+                                    Padding="8,2"
+                                    FontSize="11"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <ListBox x:Name="LogList"
+                         Grid.Row="1"
+                         ItemsSource="{Binding Log}"
+                         FontFamily="Consolas, Courier New, monospace"
+                         FontSize="11.5"
+                         Padding="4,2">
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem">
+                            <Setter Property="Padding" Value="4,1"/>
+                            <Setter Property="MinHeight" Value="18"/>
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <TextBlock Text="{Binding, Converter={x:Static views:StatusConverters.LogText}}"
+                                       Tag="{Binding, Converter={x:Static views:StatusConverters.LogKind}}"
+                                       TextWrapping="NoWrap"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+
+        <!-- Thanh trạng thái dưới cùng -->
+        <Border x:Name="StatusBorder"
+                Grid.Row="3"
+                Padding="12,6"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Background="{DynamicResource PanelHeaderBrush}">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Text="Trạng thái:"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Status, Converter={x:Static views:StatusConverters.BadgeText}}"
+                               Tag="{Binding Status, Converter={x:Static views:StatusConverters.Kind}}"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <ProgressBar Grid.Column="1"
+                             IsVisible="{Binding ProgressVisible}"
+                             Value="{Binding Progress}"
+                             Maximum="{Binding ProgressMax}"
+                             Width="220"
+                             Height="8"
+                             Margin="12,0"
+                             VerticalAlignment="Center"/>
+
+                <Button Grid.Column="2"
+                        Content="Nhật ký ▾"
+                        Command="{Binding ToggleLog}"
+                        ToolTip.Tip="Bật / tắt nhật ký (Ctrl+L)"
+                        Padding="10,4"/>
+            </Grid>
+        </Border>
+
+        <!-- Hộp thoại «Tên khác nhau giữa các file» -->
+        <Border x:Name="ConflictOverlay"
+                Grid.Row="0"
+                Grid.RowSpan="4"
+                ZIndex="90"
+                IsVisible="False"
+                Background="#88000000"
+                PointerPressed="OnConflictBackdropPressed">
+            <Border x:Name="ConflictCard"
+                    DataContext="{Binding Names}"
+                    x:DataType="vm:NamesViewModel"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Margin="24"
+                    MinWidth="520"
+                    MaxWidth="740"
+                    MaxHeight="580"
+                    Padding="20"
+                    CornerRadius="10"
+                    Background="{DynamicResource WelcomeCardBrush}"
+                    BorderBrush="{DynamicResource PanelBorderBrush}"
+                    BorderThickness="1"
+                    BoxShadow="0 8 32 0 #44000000">
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="Tên khác nhau giữa các file"
+                                       FontSize="15"
+                                       FontWeight="Bold"/>
+                            <TextBlock Text="{Binding ConflictSummary}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                x:Name="ConflictCloseXButton"
+                                Content="✕"
+                                Click="OnConflictCloseClick"
+                                Padding="8,4"
+                                ToolTip.Tip="Đóng (Esc)"
+                                VerticalAlignment="Top"/>
+                    </Grid>
+
+                    <ScrollViewer Grid.Row="1"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Conflicts}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:NameGroup">
+                                    <Border Margin="0,0,0,8"
+                                            Padding="12,10"
+                                            CornerRadius="6"
+                                            Background="{DynamicResource WelcomeSubCardBrush}"
+                                            BorderBrush="{DynamicResource PanelBorderBrush}"
+                                            BorderThickness="1">
+                                        <StackPanel Spacing="8">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                <Border Grid.Column="0"
+                                                        Background="{DynamicResource PillBgBrush}"
+                                                        BorderBrush="{DynamicResource PillBorderBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="4"
+                                                        Padding="7,2"
+                                                        VerticalAlignment="Top">
+                                                    <TextBlock Text="{Binding WhatText}"
+                                                               FontSize="11.5"
+                                                               FontWeight="SemiBold"/>
+                                                </Border>
+
+                                                <TextBlock Grid.Column="1"
+                                                           Text="{Binding ValueText}"
+                                                           TextWrapping="Wrap"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center"/>
+
+                                                <Button Grid.Column="2"
+                                                        Classes="secondary"
+                                                        Content="Dùng tên này cho tất cả"
+                                                        Command="{Binding UseForAll}"
+                                                        Padding="10,4"
+                                                        FontSize="12"
+                                                        VerticalAlignment="Top"/>
+                                            </Grid>
+
+                                            <Expander IsExpanded="False"
+                                                      Padding="4,2"
+                                                      HorizontalAlignment="Stretch">
+                                                <Expander.Header>
+                                                    <TextBlock Text="{Binding CountText, StringFormat='{}{0} (bấm để xem danh sách)'}"
+                                                               FontSize="12"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               TextWrapping="Wrap"/>
+                                                </Expander.Header>
+                                                <ItemsControl ItemsSource="{Binding Files}" Margin="4,4,0,0">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:FileEntry">
+                                                            <Button Content="{Binding Name}"
+                                                                    Tag="{Binding}"
+                                                                    Click="OnConflictFileClick"
+                                                                    Background="Transparent"
+                                                                    BorderThickness="0"
+                                                                    Padding="4,3"
+                                                                    FontSize="12"
+                                                                    HorizontalAlignment="Left"
+                                                                    Foreground="{DynamicResource RenamedAccentBrush}"
+                                                                    Cursor="Hand"
+                                                                    ToolTip.Tip="Bấm để chuyển sang Tab 1 và chọn file này"/>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Expander>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0"
+                                   Text="Bấm tên file để nhảy tới file đó ở Tab 1 · Esc để đóng"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center"/>
+                        <Button Grid.Column="1"
+                                x:Name="ConflictCloseButton"
+                                Content="Đóng"
+                                Click="OnConflictCloseClick"
+                                Padding="16,5"/>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Border>
+
+        <!-- Màn chào lần đầu / Hướng dẫn (T032) -->
+        <Border Grid.Row="0"
+                Grid.RowSpan="4"
+                ZIndex="100"
+                IsVisible="{Binding ShowWelcome}"
+                Background="#88000000">
+            <Border HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    MaxWidth="660"
+                    Margin="24"
+                    Padding="24"
+                    CornerRadius="10"
+                    Background="{DynamicResource WelcomeCardBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    BoxShadow="0 8 32 0 #44000000">
+                <StackPanel Spacing="14">
+                    <!-- Tiêu đề + phiên bản -->
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <TextBlock Text="In ấn dự toán G8"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center"/>
+                    <Border Background="{DynamicResource WelcomeSubCardBrush}"
+                            BorderBrush="{DynamicResource PanelBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            Padding="8,2"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="{Binding AppVersion}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    </Border>
+                </StackPanel>
+
+                <!-- 3 bước sử dụng -->
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                    <Border Grid.Column="0"
+                            Background="{DynamicResource WelcomeSubCardBrush}"
+                            CornerRadius="6"
+                            Padding="12,10">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="1. Chọn file" FontWeight="SemiBold" FontSize="13"/>
+                            <TextBlock Text="Chọn file dự toán (hoặc file tổng)"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1"
+                            Background="{DynamicResource WelcomeSubCardBrush}"
+                            CornerRadius="6"
+                            Padding="12,10">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="2. Xem trước" FontWeight="SemiBold" FontSize="13"/>
+                            <TextBlock Text="Kiểm tra trang in, khổ giấy, hướng in"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2"
+                            Background="{DynamicResource WelcomeSubCardBrush}"
+                            CornerRadius="6"
+                            Padding="12,10">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="3. Xuất PDF" FontWeight="SemiBold" FontSize="13"/>
+                            <TextBlock Text="Xuất PDF từng file hoặc hàng loạt"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Giải thích 2 tab + máy in nền -->
+                <StackPanel Spacing="6">
+                    <TextBlock TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}">
+                        <Run Text="• Hai chế độ in: " FontWeight="SemiBold"/>
+                        <Run Text="«In file / thư mục» để in file dự toán lẻ hoặc cả thư mục; «In theo file tổng» để quét link từ bảng tổng hợp và in hàng loạt."/>
+                    </TextBlock>
+                    <TextBlock TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}">
+                        <Run Text="• Máy in nền: " FontWeight="SemiBold"/>
+                        <Run Text="dùng Microsoft Excel để xuất PDF; nếu máy chưa cài Excel thì tự động dùng LibreOffice."/>
+                    </TextBlock>
+                </StackPanel>
+
+                <!-- Bảng phím tắt -->
+                <Border Background="{DynamicResource WelcomeSubCardBrush}"
+                        BorderBrush="{DynamicResource PanelBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="12,10">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Phím tắt" FontWeight="SemiBold" FontSize="12.5"/>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="18">
+                            <Grid Grid.Column="0" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="4">
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Ctrl+1 / Ctrl+2" FontWeight="SemiBold" FontSize="11.5"/>
+                                <TextBlock Grid.Row="0" Grid.Column="1" Text="Chuyển tab" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Ctrl+O" FontWeight="SemiBold" FontSize="11.5"/>
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="Thêm file / Chọn file tổng" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="F5" FontWeight="SemiBold" FontSize="11.5"/>
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="Xem trước mục đang chọn" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+
+                                <TextBlock Grid.Row="3" Grid.Column="0" Text="Ctrl+Enter" FontWeight="SemiBold" FontSize="11.5"/>
+                                <TextBlock Grid.Row="3" Grid.Column="1" Text="Xuất PDF" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+
+                                <TextBlock Grid.Row="4" Grid.Column="0" Text="Esc" FontWeight="SemiBold" FontSize="11.5"/>
+                                <TextBlock Grid.Row="4" Grid.Column="1" Text="Dừng khi đang chạy / Đóng màn chào" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            </Grid>
+
+                            <Grid Grid.Column="1" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="4">
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Delete" FontWeight="SemiBold" FontSize="11.5"/>
+                                <TextBlock Grid.Row="0" Grid.Column="1" Text="Bỏ file đang chọn (Tab 1)" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Ctrl+L" FontWeight="SemiBold" FontSize="11.5"/>
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="Bật / tắt nhật ký" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="PageUp / PageDown" FontWeight="SemiBold" FontSize="11.5"/>
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="Lật trang xem trước" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+
+                                <TextBlock Grid.Row="3" Grid.Column="0" Text="F1" FontWeight="SemiBold" FontSize="11.5"/>
+                                <TextBlock Grid.Row="3" Grid.Column="1" Text="Mở màn chào" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            </Grid>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                    <!-- Nút hành động -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Button Grid.Column="0"
+                                Content="Xem video hướng dẫn"
+                                Command="{Binding OpenVideo}"
+                                IsVisible="{Binding HasVideo}"
+                                HorizontalAlignment="Left"/>
+                        <Button Grid.Column="1"
+                                Classes="accent"
+                                Content="Bắt đầu"
+                                Command="{Binding DismissWelcome}"
+                                Padding="22,7"
+                                FontWeight="SemiBold"
+                                HorizontalAlignment="Right"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</Window>

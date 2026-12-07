@@ -1,0 +1,24 @@
+## In ấn dự toán G8 – bản 8
+
+Bản viết lại hoàn toàn của In ấn G8 7.1: app riêng, không cần mở Excel bằng tay, không cần macro.
+
+### Cài đặt
+1. Tải **InAnG8_CaiDat_<phiên bản>.exe** bên dưới.
+2. Chạy, bấm **Cài đặt**. Không cần quyền quản trị, không cần chọn gì thêm.
+3. Mở từ biểu tượng **In ấn dự toán G8** trên Desktop. Video hướng dẫn (5 phút) cài kèm, có lối tắt cạnh app.
+
+Gỡ: Settings → Apps → «In ấn dự toán G8 – bản 8».
+
+### Có gì mới so với 7.1
+- Chạy được với **Microsoft Excel hoặc LibreOffice** (miễn phí). Máy không có Excel vẫn in được.
+- **Xem trước** từng trang ngay trong app, thấy mép giấy, chọn khổ **A4 / A3**.
+- Hai cách in như 7.1: theo file dự toán (nhiều file một lúc) và theo file tổng.
+- Các khung kéo giãn được và nhớ bố cục, màn chào + phím tắt, nhật ký chạy, nút Dừng, báo lỗi rõ ràng.
+- **Chống trang lẻ**: trang cuối của sheet chỉ 1–2 dòng thì tự co tỉ lệ in (không quá 10 %); 3–5 dòng thì ngắt trang sớm cho trang cuối đủ 6 dòng.
+- **Tên trên bản in** (như 7.1): thanh trên cùng đổi tên Dự án / Công trình cho mọi file (cả tab file tổng), nút «Lệch tên» mở bảng các file ghi tên khác nhau; tab 1 ghi đè tên riêng từng file và đổi tên hạng mục ngay trên lưới. Chỉ đổi trên PDF, file gốc không đổi. Lần đầu chạy lấy tên chung đã lưu ở bản 7.1.
+- Số hiện trong app và trên bản in luôn dạng Việt: dấu chấm chia nghìn, dấu phẩy thập phân (kể cả máy để dấu kiểu Mỹ).
+- Nhanh hơn: bộ file tổng 103 mục chạy khoảng 11 phút (7.1: khoảng 15 phút).
+
+### Lưu ý
+- Kết quả khớp 7.1 trên các bộ thử (cùng chữ; số trang chỉ khác ở các sheet được chống trang lẻ). Riêng khi in qua LibreOffice có thể lệch ±1–2 trang ở vài file vì cách tính chiều cao dòng khác Excel.
+- Cần Windows 10/11 64-bit.

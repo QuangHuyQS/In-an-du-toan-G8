@@ -1,37 +1,51 @@
-﻿# Phần mềm In ấn dự toán G8 – bản 7.1
+# Phần mềm In ấn dự toán G8 – bản 8
 
 Xuất PDF từ file Excel dự toán G8: in từng file / cả thư mục, hoặc **in theo file tổng hợp**
 (đi theo link trong file tổng tới từng file dự toán chi tiết, tách theo hạng mục, đúng thứ tự file tổng).
 
-## Tải và dùng
+Bản 8 viết lại hoàn toàn bản 7.1: app riêng, không cần mở Excel bằng tay, không cần macro; in được bằng
+**Microsoft Excel hoặc LibreOffice** (miễn phí).
+
+## Tải và cài
 
 1. Vào mục **[Releases](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/latest)**, tải
-   `In_an_du_toan_G8_V7.1_<ngày>.zip`.
-2. Giải nén ra một thư mục (không chạy trong file zip). Giữ 2 file chung thư mục:
-   - `InAnG8.exe`: **phần mềm, bấm đúp để mở**
-   - `FILE_TONG_IN_G8_V7.1.xlsm`: bộ máy in, phần mềm tự dùng. **Không cần mở.**
-3. Đọc `DOC_TRUOC.txt` trong gói, hoặc [HUONG_DAN.md](HUONG_DAN.md).
+   `InAnG8_CaiDat_<phiên bản>.exe`.
+2. Chạy, bấm **Cài đặt**. Không cần quyền quản trị, không cần chọn gì thêm.
+3. Mở từ biểu tượng **In ấn dự toán G8** trên Desktop. Video hướng dẫn (khoảng 6 phút) cài kèm, mở từ nút «?» trong app
+   (cũng có sẵn ở Releases để xem trước).
 
-Yêu cầu: Windows 10/11 có Microsoft Excel 2010 trở lên. Không cần cài thêm gì, không cần mạng.
+Gỡ: Settings → Apps → «In ấn dự toán G8 – bản 8».
 
-> Form cũ (nền xanh, nút cam, mở bằng `MO_FORM_IN_AN.bat`, bản V6.x) **đã ngừng dùng**.
-> File `FILE_TONG_IN_G8_V7.1.xlsm` không còn form đó. Mọi thao tác làm trên `InAnG8.exe`.
+Yêu cầu: Windows 10/11 64-bit, có Microsoft Excel hoặc LibreOffice (máy chưa có thì app hướng dẫn cài LibreOffice).
 
-## Thư mục mã nguồn
+## Có gì so với 7.1
 
-| Đường dẫn | Nội dung |
+- In qua **Excel hoặc LibreOffice**; máy không có Excel vẫn in được.
+- **Xem trước** từng trang ngay trong app, thấy mép giấy; khổ **A4 / A3**.
+- Hai cách in như 7.1: theo file dự toán (nhiều file một lúc) và theo file tổng; chọn sheet, thứ tự, hướng in riêng từng mục.
+- **Tên trên bản in** (như 7.1): đổi tên Dự án / Công trình cho mọi file, bảng file lệch tên, ghi đè riêng từng file,
+  đổi tên hạng mục. Chỉ đổi trên PDF, không sửa file gốc.
+- **Chống trang lẻ**: trang cuối chỉ 1–2 dòng thì co tỉ lệ in (≤ 10 %); 3–5 dòng thì ngắt trang sớm cho trang cuối đủ 6 dòng.
+- Số luôn dạng Việt (dấu chấm chia nghìn, dấu phẩy thập phân), kể cả máy để dấu kiểu Mỹ.
+- Các vùng kéo giãn được và nhớ bố cục; màn chào, phím tắt, nhật ký, nút Dừng.
+
+## Mã nguồn
+
+.NET 10 + Avalonia 12 (`InAnG8.slnx`):
+
+| Thư mục | Nội dung |
 |---|---|
-| `InAnG8.exe`, `FILE_TONG_IN_G8_V7.1.xlsm` | bản build mới nhất (giống gói trong Releases) |
-| `app\` | mã nguồn phần mềm (C# WinForms, .NET Framework 4). Build: `app\build_app.ps1` |
-| `src\` | mã nguồn bộ máy VBA (`inanDTG8_V6.bas`). Build: `BUILD_V6.ps1` |
-| `DOC_TRUOC.txt` | hướng dẫn nhanh, chép vào gói phát hành |
-| `HUONG_DAN.md` | hướng dẫn đầy đủ (cách tool đi theo link, tên PDF, xử lý sự cố) |
-| `NHAT_KY.md`, `BAN_GIAO_IN_AN.md` | nhật ký thay đổi, ghi chú bàn giao cho người phát triển |
+| `src/InAnG8.Core` | Đọc file dự toán / file tổng (NPOI), lập kế hoạch in theo đúng luật 7.1 |
+| `src/InAnG8.Hosts.Excel` | In qua Excel chạy ngầm (COM) |
+| `src/InAnG8.Hosts.Libre` | In qua LibreOffice (UNO, `py/inan_lo.py`), phông `InAnG8 Narrow` (OFL) |
+| `src/InAnG8.Preview` | Xem trước PDF |
+| `src/InAnG8.App` | Giao diện |
+| `tests/`, `tools/golden/` | Đối chiếu với bản 7.1 (cần bộ file thử riêng, không kèm trong repo) |
+| `installer/` | Đóng gói bộ cài (Inno Setup): `installer\dong_goi.ps1` |
+| `docs/lech_co_chu_y.md` | Các chỗ lệch có chủ ý so với 7.1 |
 
-Build lại (cần Excel bật *Trust access to the VBA project object model*):
+Build: `dotnet build InAnG8.slnx` (cần .NET SDK 10).
 
-```powershell
-powershell -ExecutionPolicy Bypass -File BUILD_V6.ps1 -Out "$env:TEMP\FILE_TONG_IN_G8_V7.1.xlsm"
-Copy-Item "$env:TEMP\FILE_TONG_IN_G8_V7.1.xlsm" . -Force
-powershell -ExecutionPolicy Bypass -File app\build_app.ps1
-```
+## Bản 7.1 cũ
+
+Mã và hướng dẫn bản 7.1 (Excel + macro) giữ ở thư mục [`ban-7.1/`](ban-7.1/); gói 7.1 vẫn còn ở Releases.
