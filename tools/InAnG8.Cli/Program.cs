@@ -20,6 +20,7 @@ switch (args.ElementAtOrDefault(0))
 {
     case "golden": return Golden(args[1], args.ElementAtOrDefault(2));
     case "lo": return Lo(args[1], args.ElementAtOrDefault(2));
+    case "luu-excel": return LuuExcel(args[1], args[2], args.ElementAtOrDefault(3) ?? "excel");   // luu-excel <file> <thư mục ra> [excel|lo]
     case "plan":
     {
         var s = args.Length > 2 ? TS(args[2], Path.GetDirectoryName(args[1])!) : new PlanSettings();
@@ -359,6 +360,47 @@ int Diff7(string set)
         Console.Write(WorkbookDiff.Summary(WorkbookDiff.Compare(sw, gw, sheets)));
     }
     return 0;
+}
+
+// luu-excel: in 1 file với tên dự án / công trình mới + bật «Lưu file Excel đã sửa khi in»; kiểm file gốc không đổi, file Excel lưu ra có tên mới + đủ sheet
+static int LuuExcel(string src, string outDir, string hostName)
+{
+    src = Path.GetFullPath(src); outDir = Path.GetFullPath(outDir);
+    Directory.CreateDirectory(outDir);
+    string Hash(string f) { using var sh = System.Security.Cryptography.SHA256.Create(); using var fs = File.OpenRead(f); return Convert.ToHexString(sh.ComputeHash(fs)); }
+    var h0 = Hash(src); var t0 = File.GetLastWriteTimeUtc(src);
+    const string duAn = "DỰ ÁN THỬ LƯU EXCEL", congTrinh = "CÔNG TRÌNH THỬ LƯU EXCEL";
+    var s = new PlanSettings { OutFolder = outDir, TenDuAn = duAn, TenCongTrinh = congTrinh };
+    var (plan, msg) = new DuToanPlanner().Build(src, s);
+    if (plan == null) { Console.WriteLine("KHÔNG LẬP ĐƯỢC KẾ HOẠCH: " + msg); return 1; }
+    using IPrintHost host = hostName == "lo" ? new LibreHost() : new ExcelHost();
+    var r = host.Print(plan, new PrintOptions(SaveXls: true));
+    Console.WriteLine($"{host.Name}: ok={r.Ok} pdf={r.Pdfs.Count} excel={r.Xls?.Count ?? 0} {r.Elapsed.TotalSeconds:0.0}s {r.UserMessage}");
+    foreach (var w in r.Warnings.Where(w => w.Contains("Excel"))) Console.WriteLine("  ! " + w);
+    int bad = 0;
+    bool same = Hash(src) == h0 && File.GetLastWriteTimeUtc(src) == t0;
+    Console.WriteLine("File gốc không đổi: " + (same ? "ĐÚNG" : "SAI")); if (!same) bad++;
+    using (var fs0 = new FileStream(src, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+    {
+        var wb0 = NPOI.SS.UserModel.WorkbookFactory.Create(fs0);
+        int n0 = wb0.NumberOfSheets;
+        foreach (var x in r.Xls ?? Array.Empty<string>())
+        {
+            using var fs = new FileStream(x, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var wb = NPOI.SS.UserModel.WorkbookFactory.Create(fs);
+            int hit = 0;
+            for (int i = 0; i < wb.NumberOfSheets; i++)
+                foreach (NPOI.SS.UserModel.IRow row in wb.GetSheetAt(i))
+                    foreach (var c in row)
+                        if (c.CellType == NPOI.SS.UserModel.CellType.String && (c.StringCellValue.Contains(duAn) || c.StringCellValue.Contains(congTrinh))) hit++;
+            bool ok = hit > 0 && wb.NumberOfSheets >= n0 - 1 && !string.Equals(x, src, StringComparison.OrdinalIgnoreCase);
+            if (!ok) bad++;
+            Console.WriteLine($"  {(ok ? "ĐẠT" : "SAI")}  {Path.GetFileName(x)}  {new FileInfo(x).Length / 1024} KB  sheet {wb.NumberOfSheets}/{n0}  ô có tên mới {hit}");
+        }
+    }
+    if ((r.Xls?.Count ?? 0) != r.Pdfs.Count) { bad++; Console.WriteLine("SAI: số file Excel khác số PDF"); }
+    Console.WriteLine(bad == 0 ? "KẾT QUẢ: ĐẠT" : "KẾT QUẢ: " + bad + " lỗi");
+    return bad == 0 ? 0 : 1;
 }
 
 static string FindRoot()

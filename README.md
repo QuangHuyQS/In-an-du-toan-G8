@@ -8,12 +8,12 @@ Bản 8 viết lại hoàn toàn bản 7.1: app riêng, không cần mở Excel 
 
 ## Tải và cài
 
-1. **[⬇ Tải bộ cài InAnG8_CaiDat_8.26.1205.exe](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/download/v8.26.1205/InAnG8_CaiDat_8.26.1205.exe)** (51,6 MB).
+1. **[⬇ Tải bộ cài InAnG8_CaiDat_8.26.1208.exe](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/download/v8.26.1208/InAnG8_CaiDat_8.26.1208.exe)** (55,2 MB).
    Releases không phải thư mục trong cây mã: trên trang repo nó nằm ở **cột bên phải** (mục «Releases»),
    hoặc mở thẳng [trang phát hành](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/latest).
 2. Chạy, bấm **Cài đặt**. Không cần quyền quản trị, không cần chọn gì thêm.
-3. Mở từ biểu tượng **In ấn dự toán G8** trên Desktop. Video hướng dẫn (khoảng 6 phút) cài kèm, mở từ nút «?» trong app
-   ([xem trước video](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/download/v8.26.1205/Huong_dan_InAnG8_8.26.1205.mp4)).
+3. Mở từ biểu tượng **In ấn dự toán G8** trên Desktop. Video hướng dẫn (7 phút) nằm sẵn trong bộ cài: lối tắt
+   «Video hướng dẫn In ấn G8» trên Desktop, hoặc nút «?» trong app.
 
 Gỡ: Settings → Apps → «In ấn dự toán G8 – bản 8».
 
@@ -28,6 +28,8 @@ Yêu cầu: Windows 10/11 64-bit, có Microsoft Excel hoặc LibreOffice (máy c
   đổi tên hạng mục. Chỉ đổi trên PDF, không sửa file gốc.
 - **Chống trang lẻ**: trang cuối chỉ 1–2 dòng thì co tỉ lệ in (≤ 10 %); 3–5 dòng thì ngắt trang sớm cho trang cuối đủ 6 dòng.
 - Số luôn dạng Việt (dấu chấm chia nghìn, dấu phẩy thập phân), kể cả máy để dấu kiểu Mỹ.
+- **Tách vùng ra cửa sổ riêng** (nút ⧉, như 7.1): vùng thao tác hoặc xem trước thành cửa sổ riêng, kéo to, đưa sang màn hình 2; nút « » / F6 F7 F8 thu gọn vùng, F9 tách xem trước; app nhớ vùng nào đang tách.
+- **Lưu file Excel đã sửa khi in**: mỗi PDF kèm một bản Excel đúng như lúc in (đã đổi tên, đã dàn trang), chọn được nơi lưu; file gốc không đổi.
 - Các vùng kéo giãn được và nhớ bố cục; màn chào, phím tắt, nhật ký, nút Dừng.
 
 ## Mã nguồn
@@ -46,3 +48,11 @@ Yêu cầu: Windows 10/11 64-bit, có Microsoft Excel hoặc LibreOffice (máy c
 | `docs/lech_co_chu_y.md` | Các chỗ lệch có chủ ý so với 7.1 |
 
 Build: `dotnet build InAnG8.slnx` (cần .NET SDK 10).
+
+## Bản quyền
+
+Bản quyền © 2026 Nguyễn Quang Huy – ĐT 0969087360. Giữ toàn quyền – xem [LICENSE.txt](LICENSE.txt).
+Được dùng miễn phí để in hồ sơ dự toán; mã nguồn công khai để xem, **không** được sao chép, sửa đổi, bán lại khi chưa có văn bản đồng ý.
+Thư viện bên thứ ba theo giấy phép riêng (danh sách trong thư mục `Licenses` của bản cài).
+
+«G8» là tên phần mềm dự toán của đơn vị khác; phần mềm này chỉ in hồ sơ do G8 lập và không do đơn vị đó phát hành.

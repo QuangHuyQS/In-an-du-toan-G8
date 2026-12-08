@@ -99,7 +99,8 @@
                 <ColumnDefinition Width="1.35*" MinWidth="220"/>
             </Grid.ColumnDefinitions>
             <!-- Cột trái: Cây mục -->
-            <Border Grid.Column="0"
+            <Border x:Name="ZoneL"
+                    Grid.Column="0"
                     ClipToBounds="True"
                     BorderBrush="{DynamicResource PanelBorderBrush}"
                     BorderThickness="1"
@@ -123,6 +124,10 @@
                                 <Button Content="Bỏ hết" Click="OnUncheckAllClick" Padding="6,2" FontSize="11"/>
                                 <Button Content="Mở" Click="OnExpandAllClick" Padding="6,2" FontSize="11"/>
                                 <Button Content="Thu" Click="OnCollapseAllClick" Padding="6,2" FontSize="11"/>
+                                <Button x:Name="Tab2FloatL" Classes="mini zone" Content="⧉" Margin="6,0,0,0"
+                                        Click="OnFloatLClick" ToolTip.Tip="Tách ra cửa sổ riêng"/>
+                                <Button x:Name="Tab2CollapseL" Classes="mini zone" Content="«"
+                                        Click="OnCollapseLClick" ToolTip.Tip="Thu gọn vùng này (F6)"/>
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -198,18 +203,34 @@
                 </Grid>
             </Border>
 
-            <GridSplitter Grid.Column="1" Classes="splitter" ResizeDirection="Columns" DoubleTapped="OnSplitterDoubleTapped"/>
+            <GridSplitter x:Name="SplitterA" Grid.Column="1" Classes="splitter" ResizeDirection="Columns" DoubleTapped="OnSplitterDoubleTapped"/>
 
             <!-- Cột giữa: Chi tiết mục + Xuất + Báo cáo -->
-            <Border Grid.Column="2"
+            <Border x:Name="ZoneM"
+                    Grid.Column="2"
                     ClipToBounds="True"
                     BorderBrush="{DynamicResource PanelBorderBrush}"
                     BorderThickness="1"
                     CornerRadius="6"
                     Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
-                <Grid RowDefinitions="Auto,*,Auto">
+                <Grid RowDefinitions="Auto,Auto,*,Auto">
+                    <!-- Tiêu đề vùng + nút tách / thu gọn -->
+                    <Border Grid.Row="0"
+                            Padding="10,6"
+                            Background="{DynamicResource PanelHeaderBrush}"
+                            BorderBrush="{DynamicResource PanelBorderBrush}"
+                            BorderThickness="0,0,0,1">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                            <TextBlock Text="Chi tiết mục &amp; xuất" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <Button x:Name="Tab2FloatM" Grid.Column="1" Classes="mini zone" Content="⧉"
+                                    Click="OnFloatMClick" ToolTip.Tip="Tách ra cửa sổ riêng – kéo to, đưa sang màn hình 2"/>
+                            <Button x:Name="Tab2CollapseM" Grid.Column="2" Classes="mini zone" Content="»"
+                                    Click="OnCollapseMClick" ToolTip.Tip="Thu gọn vùng này (F7)"/>
+                        </Grid>
+                    </Border>
+
                     <!-- Phần trên: Thông tin mục đang chọn -->
-                    <StackPanel Grid.Row="0" Margin="10,8,10,4" Spacing="6">
+                    <StackPanel Grid.Row="1" Margin="10,8,10,4" Spacing="6">
                         <TextBlock Text="Chọn một mục (lá) bên trái để xem chi tiết và chỉnh sheet."
                                    IsVisible="{Binding !HasItem}"
                                    Foreground="{DynamicResource TextSecondaryBrush}"
@@ -251,7 +272,7 @@
                     </StackPanel>
 
                     <!-- Phần giữa: Danh sách sheet cuộn được -->
-                    <ScrollViewer Grid.Row="1"
+                    <ScrollViewer Grid.Row="2"
                                   IsVisible="{Binding HasItem}"
                                   Padding="10,2,10,8">
                         <StackPanel Spacing="8">
@@ -310,7 +331,7 @@
                     </ScrollViewer>
 
                     <!-- Phần dưới: Lưu vào, hành động xuất, báo cáo (cố định dưới cùng) -->
-                    <Border Grid.Row="2"
+                    <Border Grid.Row="3"
                             Padding="10,8"
                             BorderBrush="{DynamicResource PanelBorderBrush}"
                             BorderThickness="0,1,0,0">
@@ -325,6 +346,21 @@
 
                             <CheckBox Content="Mở thư mục sau khi xuất"
                                       IsChecked="{Binding OpenFolderAfter, Mode=TwoWay}"/>
+                            <!-- Lưu file Excel đã sửa khi in (bản chép, không sửa file gốc) -->
+                            <CheckBox x:Name="Tab2SaveXlsCheck"
+                                      Content="Lưu file Excel đã sửa khi in"
+                                      IsChecked="{Binding SaveXls.On, Mode=TwoWay}"
+                                      ToolTip.Tip="{Binding SaveXls.Tip}"/>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" Margin="26,0,0,0" IsVisible="{Binding SaveXls.On}">
+                                <TextBlock Grid.Column="0" Text="Lưu Excel vào:" VerticalAlignment="Center"/>
+                                <TextBox x:Name="Tab2SaveXlsFolderBox"
+                                         Grid.Column="1"
+                                         Text="{Binding SaveXls.Folder, Mode=TwoWay}"
+                                         Watermark="{Binding SaveXls.FolderHint}"
+                                         ToolTip.Tip="{Binding SaveXls.FolderHint}"/>
+                                <Button Grid.Column="2" Content="Chọn" Click="OnBrowseXlsFolderClick"
+                                        ToolTip.Tip="Chọn thư mục lưu file Excel đã sửa"/>
+                            </Grid>
 
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Button Classes="secondary"
@@ -361,10 +397,10 @@
                 </Grid>
             </Border>
 
-            <GridSplitter Grid.Column="3" Classes="splitter" ResizeDirection="Columns" DoubleTapped="OnSplitterDoubleTapped"/>
+            <GridSplitter x:Name="SplitterB" Grid.Column="3" Classes="splitter" ResizeDirection="Columns" DoubleTapped="OnSplitterDoubleTapped"/>
 
             <!-- Cột phải: Xem trước -->
-            <views:PreviewView Grid.Column="4" DataContext="{Binding Preview}"/>
+            <views:PreviewView x:Name="PreviewPane" Grid.Column="4" DataContext="{Binding Preview}"/>
         </Grid>
     </Grid>
 </UserControl>

@@ -5,7 +5,7 @@ Bản viết lại hoàn toàn của In ấn G8 7.1: app riêng, không cần m�
 ### Cài đặt
 1. Tải **InAnG8_CaiDat_<phiên bản>.exe** bên dưới.
 2. Chạy, bấm **Cài đặt**. Không cần quyền quản trị, không cần chọn gì thêm.
-3. Mở từ biểu tượng **In ấn dự toán G8** trên Desktop. Video hướng dẫn (5 phút) cài kèm, có lối tắt cạnh app.
+3. Mở từ biểu tượng **In ấn dự toán G8** trên Desktop. Video hướng dẫn (7 phút) nằm sẵn trong bộ cài, có lối tắt cạnh app (không cần tải riêng).
 
 Gỡ: Settings → Apps → «In ấn dự toán G8 – bản 8».
 
@@ -17,8 +17,13 @@ Gỡ: Settings → Apps → «In ấn dự toán G8 – bản 8».
 - **Chống trang lẻ**: trang cuối của sheet chỉ 1–2 dòng thì tự co tỉ lệ in (không quá 10 %); 3–5 dòng thì ngắt trang sớm cho trang cuối đủ 6 dòng.
 - **Tên trên bản in** (như 7.1): thanh trên cùng đổi tên Dự án / Công trình cho mọi file (cả tab file tổng), nút «Lệch tên» mở bảng các file ghi tên khác nhau; tab 1 ghi đè tên riêng từng file và đổi tên hạng mục ngay trên lưới. Chỉ đổi trên PDF, file gốc không đổi. Lần đầu chạy lấy tên chung đã lưu ở bản 7.1.
 - Số hiện trong app và trên bản in luôn dạng Việt: dấu chấm chia nghìn, dấu phẩy thập phân (kể cả máy để dấu kiểu Mỹ).
+- **Tách vùng ra cửa sổ riêng** (nút ⧉, như 7.1): vùng thao tác hoặc xem trước thành cửa sổ riêng, kéo to, đưa sang màn hình 2; nút « » / F6 F7 F8 thu gọn vùng, F9 tách xem trước; app nhớ vùng nào đang tách.
+- **Lưu file Excel đã sửa khi in**: mỗi PDF kèm một bản Excel đúng như lúc in (đã đổi tên, đã dàn trang), chọn được nơi lưu; file gốc không đổi.
 - Nhanh hơn: bộ file tổng 103 mục chạy khoảng 11 phút (7.1: khoảng 15 phút).
 
 ### Lưu ý
 - Kết quả khớp 7.1 trên các bộ thử (cùng chữ; số trang chỉ khác ở các sheet được chống trang lẻ). Riêng khi in qua LibreOffice có thể lệch ±1–2 trang ở vài file vì cách tính chiều cao dòng khác Excel.
 - Cần Windows 10/11 64-bit.
+
+### Bản quyền
+Bản quyền © 2026 Nguyễn Quang Huy – ĐT 0969087360. Giữ toàn quyền (xem LICENSE.txt trong thư mục cài). «G8» là tên phần mềm dự toán của đơn vị khác; phần mềm này chỉ in hồ sơ do G8 lập.

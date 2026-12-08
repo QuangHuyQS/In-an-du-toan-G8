@@ -77,6 +77,10 @@ public sealed class MainViewModel : VmBase, IDisposable
         }
     }
 
+    /// <summary>Dòng bản quyền (màn chào, menu «?», bộ cài, LICENSE).</summary>
+    public const string Copyright = "Bản quyền © 2026 Nguyễn Quang Huy – ĐT 0969087360";
+    public string CopyrightText => Copyright;
+
     /// <summary>Tab đang mở: 0 = Theo file dự toán, 1 = Theo file tổng (phím tắt Ctrl+1 / Ctrl+2).</summary>
     public int TabIndex { get => _tabIndex; set { if (Set(ref _tabIndex, Math.Clamp(value, 0, 1))) Names?.RefreshHint(); } }
 

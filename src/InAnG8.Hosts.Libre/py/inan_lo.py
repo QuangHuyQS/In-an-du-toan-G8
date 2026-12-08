@@ -1132,8 +1132,24 @@ class Runner:
         if not os.path.exists(out):
             raise IOError("LibreOffice không tạo được PDF " + out)
 
+    # bộ lọc lưu theo đuôi file gốc
+    XLS_FILTER = {".xls": "MS Excel 97", ".xlsx": "Calc MS Excel 2007 XML", ".xlsm": "Calc MS Excel 2007 VBA XML"}
+
+    def save_xls(self, path):
+        """Lưu bản chép sổ đang dàn trang (đủ mọi sheet, như lúc in PDF vừa rồi) – không đụng file gốc."""
+        try:
+            os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+            if os.path.exists(path):
+                os.remove(path)
+            flt = self.XLS_FILTER.get(os.path.splitext(path)[1].lower(), "MS Excel 97")
+            self.doc.storeToURL(uno.systemPathToFileUrl(path), (pv("FilterName", flt), pv("Overwrite", True)))
+            self.xls.append(path)
+        except Exception as e:
+            self.warn.append("Không lưu được file Excel %s: %s" % (path, e))
+
     def run_all(self, should_stop=lambda: False):
         pdfs = []
+        self.xls = []
         self.open()
         try:
             for op in self.plan.get("steps", []):
@@ -1145,6 +1161,8 @@ class Runner:
                     self.run_op(op)
                 self.export(job)
                 pdfs.append(job["output"])
+                if job.get("saveXls"):
+                    self.save_xls(job["saveXls"])
                 for op in job.get("after", []):
                     self.run_op(op)
         finally:
@@ -1221,7 +1239,10 @@ def run(ctx, plan_path, result_path):
             plan = json.load(f)
         stop_file = plan_path + ".stop"
         r = Runner(ctx, plan, warn)
-        res["pdfs"] = r.run_all(lambda: os.path.exists(stop_file))
+        try:
+            res["pdfs"] = r.run_all(lambda: os.path.exists(stop_file))
+        finally:
+            res["xls"] = getattr(r, "xls", [])
         res["ok"] = True
     except KeyboardInterrupt:
         res["error"] = "Đã hủy."

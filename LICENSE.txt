@@ -1,0 +1,20 @@
+﻿IN ẤN DỰ TOÁN G8 – BẢN 8
+Bản quyền © 2026 Nguyễn Quang Huy – ĐT 0969087360. Giữ toàn quyền.
+
+Phần mềm này (chương trình, mã nguồn, giao diện, video hướng dẫn và tài liệu kèm theo) là tác phẩm được bảo hộ theo Luật Sở hữu trí tuệ Việt Nam. Tác giả và chủ sở hữu: Nguyễn Quang Huy.
+
+1. Được phép: cài đặt và sử dụng miễn phí phần mềm để in hồ sơ dự toán cho công việc của mình.
+
+2. Không được phép khi chưa có văn bản đồng ý của tác giả:
+   - sao chép, sửa đổi, dịch ngược, tách mã nguồn hoặc giao diện để làm sản phẩm khác;
+   - bán, cho thuê, phân phối lại phần mềm hoặc mã nguồn dưới tên khác;
+   - gỡ bỏ hoặc thay đổi dòng bản quyền này.
+   Việc mã nguồn được xem công khai trên GitHub không có nghĩa là được phép sao chép hay sử dụng lại.
+
+3. Phần mềm được cung cấp «như hiện có». Người dùng tự kiểm tra bản in trước khi sử dụng; tác giả không chịu trách nhiệm về thiệt hại phát sinh từ việc sử dụng phần mềm.
+
+4. Thành phần bên thứ ba (Avalonia, NPOI, PDFtoImage, pdfium, SkiaSharp, .NET, phông chữ…) thuộc bản quyền của chủ sở hữu tương ứng và theo giấy phép riêng của chúng, kèm trong thư mục «Licenses» của bản cài.
+
+«G8» là tên phần mềm dự toán của đơn vị khác; phần mềm này chỉ in hồ sơ do G8 lập ra và không thuộc, không do đơn vị đó phát hành.
+
+Liên hệ cấp phép: Nguyễn Quang Huy – ĐT 0969087360.

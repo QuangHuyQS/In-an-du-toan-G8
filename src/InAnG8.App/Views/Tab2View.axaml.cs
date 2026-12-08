@@ -39,6 +39,20 @@ public partial class Tab2View : UserControl
         if (!string.IsNullOrEmpty(path)) await Vm.LoadSumAsync(path);
     }
 
+    async void OnBrowseXlsFolderClick(object? sender, RoutedEventArgs e)
+    {
+        if (Vm == null) return;
+        var top = TopLevel.GetTopLevel(this);
+        if (top == null) return;
+        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Chọn thư mục lưu file Excel đã sửa khi in",
+            AllowMultiple = false
+        });
+        var path = folders.FirstOrDefault()?.TryGetLocalPath();
+        if (!string.IsNullOrEmpty(path)) Vm.SaveXls.Folder = path;
+    }
+
     async void OnBrowseOutFolderClick(object? sender, RoutedEventArgs e)
     {
         if (Vm == null) return;
@@ -77,37 +91,51 @@ public partial class Tab2View : UserControl
             Vm.MoveItemSheet(s, 1);
     }
 
-    public void LoadLayout(UiPrefs prefs)
+    // ================= Bố cục vùng (P6: tách / thu gọn / co kéo như 7.1) =================
+    ZoneLayout? _zones;
+    public ZoneLayout Zones => _zones ??= BuildZones();
+
+    /// <summary>Nút ⧉ / F9 trên xem trước → MainWindow tách xem trước dùng chung 2 tab.</summary>
+    public event System.Action? PreviewFloatRequested;
+
+    ZoneLayout BuildZones()
     {
-        if (prefs.Get("tab2.c0") is { } c0 && c0 > 0 &&
-            prefs.Get("tab2.c2") is { } c2 && c2 > 0 &&
-            prefs.Get("tab2.c4") is { } c4 && c4 > 0)
+        var z = new ZoneLayout(SplitGrid, new[] { SplitterA, SplitterB }, "tab2", "In theo file tổng");
+        z.Add("L", "Cây liên kết", ZoneL, new Avalonia.Size(800, 850), "F6");
+        z.Add("M", "Chi tiết mục", ZoneM, new Avalonia.Size(560, 850), "F7");
+        z.Add("P", "Xem trước", PreviewPane, new Avalonia.Size(900, 800), "F8");
+        z.PreviewFloat = () => PreviewFloatRequested?.Invoke();
+        z.Changed += UpdateZoneButtons;
+        PreviewPane.FloatRequested += () => PreviewFloatRequested?.Invoke();
+        PreviewPane.CollapseRequested += () => Zones.ToggleCollapse("P");
+        return z;
+    }
+
+    void UpdateZoneButtons()
+    {
+        if (_zones == null) return;
+        foreach (var (key, fl, co) in new[] { ("L", Tab2FloatL, Tab2CollapseL), ("M", Tab2FloatM, Tab2CollapseM) })
         {
-            SplitGrid.ColumnDefinitions[0].Width = new GridLength(c0, GridUnitType.Star);
-            SplitGrid.ColumnDefinitions[2].Width = new GridLength(c2, GridUnitType.Star);
-            SplitGrid.ColumnDefinitions[4].Width = new GridLength(c4, GridUnitType.Star);
+            bool f = _zones.IsFloating(key);
+            fl.Content = f ? "⇲" : "⧉";
+            ToolTip.SetTip(fl, f ? "Gắn lại vào cửa sổ chính" : "Tách ra cửa sổ riêng – kéo to, đưa sang màn hình 2");
+            co.IsVisible = !f;
         }
+        PreviewPane.SetFloating(_zones.IsFloating("P"));
     }
 
-    public void SaveLayout(UiPrefs prefs)
-    {
-        var c0 = SplitGrid.ColumnDefinitions[0].Width;
-        var c2 = SplitGrid.ColumnDefinitions[2].Width;
-        var c4 = SplitGrid.ColumnDefinitions[4].Width;
-        if (c0.IsStar && c0.Value > 0 && c2.IsStar && c2.Value > 0 && c4.IsStar && c4.Value > 0)
-        {
-            prefs.Set("tab2.c0", c0.Value);
-            prefs.Set("tab2.c2", c2.Value);
-            prefs.Set("tab2.c4", c4.Value);
-        }
-    }
+    public void ToggleFloat(string zone) => Zones.ToggleFloat(zone);
+    public void ToggleCollapse(string zone) => Zones.ToggleCollapse(zone);
 
-    public void ResetSplitters()
-    {
-        SplitGrid.ColumnDefinitions[0].Width = new GridLength(1.6, GridUnitType.Star);
-        SplitGrid.ColumnDefinitions[2].Width = new GridLength(1.05, GridUnitType.Star);
-        SplitGrid.ColumnDefinitions[4].Width = new GridLength(1.35, GridUnitType.Star);
-    }
+    void OnFloatLClick(object? sender, RoutedEventArgs e) => Zones.ToggleFloat("L");
+    void OnFloatMClick(object? sender, RoutedEventArgs e) => Zones.ToggleFloat("M");
+    void OnCollapseLClick(object? sender, RoutedEventArgs e) => Zones.ToggleCollapse("L");
+    void OnCollapseMClick(object? sender, RoutedEventArgs e) => Zones.ToggleCollapse("M");
 
-    void OnSplitterDoubleTapped(object? sender, TappedEventArgs e) => ResetSplitters();
+    public void LoadLayout(UiPrefs prefs) => Zones.Load(prefs);
+    public void SaveLayout(UiPrefs prefs) => Zones.Save(prefs);
+    public void RestoreFloats() => Zones.RestoreFloats();
+    public void ResetSplitters() => Zones.Reset();
+
+    void OnSplitterDoubleTapped(object? sender, TappedEventArgs e) => Zones.ResetStars();
 }

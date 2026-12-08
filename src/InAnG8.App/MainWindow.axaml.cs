@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -11,6 +11,7 @@ using Avalonia.Platform;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using InAnG8.App.ViewModels;
+using InAnG8.App.Views;
 
 namespace InAnG8.App;
 
@@ -35,7 +36,17 @@ public partial class MainWindow : Window
         _vm = new MainViewModel();
         DataContext = _vm;
 
+        foreach (var z in new[] { Tab1ViewControl.Zones, Tab2ViewControl.Zones })
+        {
+            z.Status = s => _vm.SetStatusOnly(s);
+            z.Keys = OnWindowKeyDown;
+        }
+        Tab1ViewControl.PreviewFloatRequested += TogglePreviewFloat;
+        Tab2ViewControl.PreviewFloatRequested += TogglePreviewFloat;
+
         LoadLayout();
+        Opened += OnWindowOpened;
+        Closing += OnWindowClosing;
 
         _vm.Log.CollectionChanged += OnLogChanged;
         _vm.PropertyChanged += OnVmPropertyChanged;
@@ -73,6 +84,8 @@ public partial class MainWindow : Window
         _normalH = DefaultHeight;
 
         NamesBarControl.ResetLayout();
+        _prevWin?.Close();
+        _prevRect = null;
         Tab1ViewControl.ResetSplitters();
         Tab2ViewControl.ResetSplitters();
 
@@ -124,6 +137,8 @@ public partial class MainWindow : Window
         NamesBarControl.LoadLayout(prefs);
         Tab1ViewControl.LoadLayout(prefs);
         Tab2ViewControl.LoadLayout(prefs);
+        _prevRect = ZoneLayout.LoadRect(prefs, "prev");
+        _prevPending = prefs.Get("prev.float") >= 0.5;
     }
 
     void SaveLayout()
@@ -151,6 +166,80 @@ public partial class MainWindow : Window
         NamesBarControl.SaveLayout(prefs);
         Tab1ViewControl.SaveLayout(prefs);
         Tab2ViewControl.SaveLayout(prefs);
+        prefs.Set("prev.float", _prevWin != null ? 1 : 0);
+        ZoneLayout.SaveRect(prefs, "prev", _prevWin?.Rect ?? _prevRect);
+    }
+
+    // ================= Xem trước nổi dùng chung 2 tab (như 7.1 TogglePreviewFloat, F9) =================
+    ZoneWindow? _prevWin;
+    (int X, int Y, double W, double H, bool Max)? _prevRect;
+    bool _prevPending;
+    ZoneLayout? _prevOwner;
+
+    ZoneLayout ActiveZones => _vm.TabIndex == 0 ? Tab1ViewControl.Zones : Tab2ViewControl.Zones;
+    string PreviewTitle => _vm.TabIndex == 0 ? "G8 – Xem trước file dự toán" : "G8 – Xem trước link file tổng hợp";
+
+    /// <summary>Tách / gắn khung xem trước. Cửa sổ nổi đi theo tab đang mở.</summary>
+    public void TogglePreviewFloat()
+    {
+        if (_prevWin != null) { _prevWin.Close(); return; }
+        Tab1ViewControl.Zones.SetPreviewFloating(true);
+        Tab2ViewControl.Zones.SetPreviewFloating(true);
+        var owner = ActiveZones;
+        var content = owner.TakeContent("P");
+        _prevOwner = owner;
+        var w = new ZoneWindow(PreviewTitle, content, OnWindowKeyDown, owner.HostDataContext) { Icon = Icon };
+        w.Place(this, _prevRect, new Size(900, 800), true);
+        w.Closing += (_, _) => _prevRect = w.Rect;
+        w.Closed += (_, _) =>
+        {
+            w.Release();
+            _prevOwner?.ReturnContent("P");
+            _prevOwner = null;
+            _prevWin = null;
+            Tab1ViewControl.Zones.SetPreviewFloating(false);
+            Tab2ViewControl.Zones.SetPreviewFloating(false);
+            _vm.SetStatusOnly("Đã gắn khung xem trước về cửa sổ chính.");
+        };
+        _prevWin = w;
+        w.Show(this);
+        bool two = Screens.All.Count > 1;
+        _vm.SetStatusOnly("Khung xem trước đã tách" + (two ? " sang màn hình 2" : "") + " – đi theo tab đang mở. Bấm «⇲ Gắn lại» hoặc F9 để gắn về.");
+    }
+
+    /// <summary>Đổi tab: cửa sổ xem trước nổi lấy khung xem trước của tab đang mở.</summary>
+    void SyncPreviewFloat()
+    {
+        if (_prevWin == null) return;
+        var t = ActiveZones;
+        if (ReferenceEquals(t, _prevOwner)) return;
+        _prevWin.Release();
+        _prevOwner?.ReturnContent("P");
+        _prevWin.SetContent(t.TakeContent("P"), t.HostDataContext);
+        _prevOwner = t;
+        _prevWin.Title = PreviewTitle;
+    }
+
+    void OnWindowOpened(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            Tab1ViewControl.RestoreFloats();
+            Tab2ViewControl.RestoreFloats();
+            if (_prevPending && _prevWin == null) TogglePreviewFloat();
+            _prevPending = false;
+            Activate();
+        });
+    }
+
+    bool _layoutSaved;
+
+    void OnWindowClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (e.Cancel) return;
+        // lưu khi cửa sổ con còn mở (để nhớ vùng nào đang tách), rồi mới đóng chúng
+        SaveLayout();
+        _layoutSaved = true;
     }
 
     static bool IsRectOnAnyScreen(IReadOnlyList<Screen> screens, int x, int y, int w, int h)
@@ -192,6 +281,15 @@ public partial class MainWindow : Window
         if (source is Visual src &&
             src.FindAncestorOfType<TextBox>(includeSelf: true) is { IsReadOnly: false })
             return true;
+
+        // phím bấm từ cửa sổ con (vùng đã tách): soát ô / combo trong cửa sổ đó
+        if (source is Visual sv && TopLevel.GetTopLevel(sv) is { } top && !ReferenceEquals(top, this))
+        {
+            if (top.FocusManager?.GetFocusedElement() is Visual f2 &&
+                f2.FindAncestorOfType<TextBox>(includeSelf: true) is { IsReadOnly: false })
+                return true;
+            if (top.GetVisualDescendants().OfType<ComboBox>().Any(c => c.IsDropDownOpen)) return true;
+        }
 
         return this.GetVisualDescendants().OfType<ComboBox>().Any(c => c.IsDropDownOpen);
     }
@@ -304,6 +402,22 @@ public partial class MainWindow : Window
                 _vm.OpenWelcome();
                 e.Handled = true;
                 break;
+            case Key.F6:
+                ActiveZones.ToggleCollapse("L");
+                e.Handled = true;
+                break;
+            case Key.F7:
+                ActiveZones.ToggleCollapse("M");
+                e.Handled = true;
+                break;
+            case Key.F8:
+                ActiveZones.ToggleCollapse("P");
+                e.Handled = true;
+                break;
+            case Key.F9:
+                TogglePreviewFloat();
+                e.Handled = true;
+                break;
         }
     }
 
@@ -326,6 +440,7 @@ public partial class MainWindow : Window
 
     void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MainViewModel.TabIndex)) { SyncPreviewFloat(); return; }
         if (e.PropertyName != nameof(MainViewModel.LogVisible)) return;
 
         var logRow = RootGrid.RowDefinitions[2];
@@ -388,7 +503,7 @@ public partial class MainWindow : Window
 
     void OnWindowClosed(object? sender, EventArgs e)
     {
-        SaveLayout();
+        if (!_layoutSaved) SaveLayout();
         _vm.Log.CollectionChanged -= OnLogChanged;
         _vm.PropertyChanged -= OnVmPropertyChanged;
         _vm.Names.PropertyChanged -= OnNamesPropertyChanged;

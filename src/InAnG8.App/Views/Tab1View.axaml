@@ -4,12 +4,6 @@
              xmlns:views="using:InAnG8.App.Views"
              x:Class="InAnG8.App.Views.Tab1View"
              x:DataType="vm:Tab1ViewModel">
-    <UserControl.Styles>
-        <Style Selector="TextBox.hmRename.renamed">
-            <Setter Property="FontStyle" Value="Italic"/>
-            <Setter Property="Foreground" Value="{DynamicResource RenamedAccentBrush}"/>
-        </Style>
-    </UserControl.Styles>
     <Grid RowDefinitions="Auto,*">
         <!-- Thanh công cụ trên cùng -->
         <Border Grid.Row="0"
@@ -35,7 +29,8 @@
                 <ColumnDefinition Width="1.3*" MinWidth="220"/>
             </Grid.ColumnDefinitions>
             <!-- Cột trái: Cây file -->
-            <Border Grid.Column="0"
+            <Border x:Name="ZoneL"
+                    Grid.Column="0"
                     ClipToBounds="True"
                     BorderBrush="{DynamicResource PanelBorderBrush}"
                     BorderThickness="1"
@@ -50,7 +45,13 @@
                             Background="{DynamicResource PanelHeaderBrush}"
                             BorderBrush="{DynamicResource PanelBorderBrush}"
                             BorderThickness="0,0,0,1">
-                        <TextBlock Text="Danh sách file dự toán" FontWeight="Bold"/>
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                            <TextBlock Text="Danh sách file dự toán" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <Button x:Name="Tab1FloatL" Grid.Column="1" Classes="mini zone" Content="⧉"
+                                    Click="OnFloatLClick" ToolTip.Tip="Tách ra cửa sổ riêng"/>
+                            <Button x:Name="Tab1CollapseL" Grid.Column="2" Classes="mini zone" Content="«"
+                                    Click="OnCollapseLClick" ToolTip.Tip="Thu gọn vùng này (F6)"/>
+                        </Grid>
                     </Border>
 
                     <TreeView x:Name="FileTree"
@@ -152,18 +153,34 @@
                 </Grid>
             </Border>
 
-            <GridSplitter Grid.Column="1" Classes="splitter" ResizeDirection="Columns" DoubleTapped="OnSplitterDoubleTapped"/>
+            <GridSplitter x:Name="SplitterA" Grid.Column="1" Classes="splitter" ResizeDirection="Columns" DoubleTapped="OnSplitterDoubleTapped"/>
 
             <!-- Cột giữa: Tùy chọn file đang chọn + tùy chọn chung -->
-            <Border Grid.Column="2"
+            <Border x:Name="ZoneM"
+                    Grid.Column="2"
                     ClipToBounds="True"
                     BorderBrush="{DynamicResource PanelBorderBrush}"
                     BorderThickness="1"
                     CornerRadius="6"
                     Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
-                <Grid RowDefinitions="*,Auto">
+                <Grid x:Name="MidGrid" RowDefinitions="Auto,*,6,Auto">
+                    <!-- Tiêu đề vùng + nút tách / thu gọn -->
+                    <Border Grid.Row="0"
+                            Padding="10,6"
+                            Background="{DynamicResource PanelHeaderBrush}"
+                            BorderBrush="{DynamicResource PanelBorderBrush}"
+                            BorderThickness="0,0,0,1">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                            <TextBlock Text="Tùy chọn in (file đang chọn)" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <Button x:Name="Tab1FloatM" Grid.Column="1" Classes="mini zone" Content="⧉"
+                                    Click="OnFloatMClick" ToolTip.Tip="Tách ra cửa sổ riêng – kéo to, đưa sang màn hình 2"/>
+                            <Button x:Name="Tab1CollapseM" Grid.Column="2" Classes="mini zone" Content="»"
+                                    Click="OnCollapseMClick" ToolTip.Tip="Thu gọn vùng này (F7)"/>
+                        </Grid>
+                    </Border>
+
                     <!-- Phần trên: Tùy chọn riêng của file đang chọn -->
-                    <ScrollViewer Grid.Row="0" Padding="12">
+                    <ScrollViewer Grid.Row="1" Padding="12">
                         <StackPanel Spacing="10">
                             <TextBlock Text="Chọn một file bên trái để chỉnh sheet cần in."
                                        IsVisible="{Binding !HasSelected}"
@@ -443,15 +460,28 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <!-- Phần dưới: Tùy chọn chung + nút hành động -->
-                    <StackPanel Grid.Row="1">
-                        <Border Padding="12,6"
+                    <GridSplitter x:Name="Tab1MidSplitter"
+                                  Grid.Row="2"
+                                  Classes="splitter"
+                                  ResizeDirection="Rows"
+                                  DoubleTapped="OnMidSplitterDoubleTapped"
+                                  ToolTip.Tip="Kéo lên / xuống để chia chỗ giữa lưới hạng mục và tùy chọn chung (nháy đúp: mặc định)"/>
+
+                    <!-- Phần dưới: Tùy chọn chung (cuộn được) + nút hành động (luôn thấy) -->
+                    <Grid x:Name="OptionsPart" Grid.Row="3" RowDefinitions="Auto,*,Auto">
+                        <Border Grid.Row="0"
+                                Padding="12,4"
                                 Background="{DynamicResource PanelHeaderBrush}"
                                 BorderBrush="{DynamicResource PanelBorderBrush}"
                                 BorderThickness="0,1,0,1">
-                            <TextBlock Text="Tùy chọn chung" FontWeight="Bold"/>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Tùy chọn chung" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <Button x:Name="Tab1OptionsToggle" Grid.Column="1" Classes="mini zone" Content="▾"
+                                        Click="OnOptionsToggleClick" ToolTip.Tip="Thu gọn / mở tùy chọn chung (để lưới hạng mục rộng hơn)"/>
+                            </Grid>
                         </Border>
-                        <StackPanel Spacing="8" Margin="12,10,12,12">
+                        <ScrollViewer x:Name="OptionsBody" Grid.Row="1">
+                        <StackPanel Spacing="8" Margin="12,10,12,4">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
                                 <TextBlock Grid.Column="0" Text="Lưu vào:" VerticalAlignment="Center"/>
                                 <TextBox Grid.Column="1"
@@ -469,22 +499,43 @@
                                              IsChecked="{Binding Ghep, Mode=TwoWay}"/>
                             </StackPanel>
 
-                            <CheckBox Content="Tên PDF kèm tên hạng mục"
-                                      IsChecked="{Binding TenHM, Mode=TwoWay}"/>
-                            <CheckBox Content="Giá tổng hợp: in cột Tổng cộng"
-                                      IsChecked="{Binding TongCot, Mode=TwoWay}"/>
-                            <StackPanel Orientation="Horizontal"
-                                        Spacing="8"
-                                        ToolTip.Tip="Khổ giấy cho mọi sheet khi in. Bản 7.1 luôn in A4; hướng dọc / ngang vẫn theo từng sheet.">
-                                <TextBlock Text="Khổ giấy:" VerticalAlignment="Center"/>
-                                <ComboBox ItemsSource="{Binding PaperChoices}"
-                                          SelectedIndex="{Binding PaperIndex, Mode=TwoWay}"
-                                          Width="80"/>
-                            </StackPanel>
-                            <CheckBox Content="Mở thư mục sau khi xuất"
-                                      IsChecked="{Binding OpenFolderAfter, Mode=TwoWay}"/>
+                            <!-- 2 cột cho gọn (P6b) -->
+                            <WrapPanel Orientation="Horizontal" ItemSpacing="18" LineSpacing="4">
+                                <CheckBox Content="Tên PDF kèm tên hạng mục" MinWidth="200"
+                                          IsChecked="{Binding TenHM, Mode=TwoWay}"/>
+                                <CheckBox Content="Giá tổng hợp: in cột Tổng cộng" MinWidth="200"
+                                          IsChecked="{Binding TongCot, Mode=TwoWay}"/>
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="8"
+                                            MinWidth="200"
+                                            ToolTip.Tip="Khổ giấy cho mọi sheet khi in. Bản 7.1 luôn in A4; hướng dọc / ngang vẫn theo từng sheet.">
+                                    <TextBlock Text="Khổ giấy:" VerticalAlignment="Center"/>
+                                    <ComboBox ItemsSource="{Binding PaperChoices}"
+                                              SelectedIndex="{Binding PaperIndex, Mode=TwoWay}"
+                                              Width="80"/>
+                                </StackPanel>
+                                <CheckBox Content="Mở thư mục sau khi xuất" MinWidth="200"
+                                          IsChecked="{Binding OpenFolderAfter, Mode=TwoWay}"/>
+                            </WrapPanel>
+                            <!-- Lưu file Excel đã sửa khi in (bản chép, không sửa file gốc) -->
+                            <CheckBox x:Name="Tab1SaveXlsCheck"
+                                      Content="Lưu file Excel đã sửa khi in"
+                                      IsChecked="{Binding SaveXls.On, Mode=TwoWay}"
+                                      ToolTip.Tip="{Binding SaveXls.Tip}"/>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" Margin="26,0,0,0" IsVisible="{Binding SaveXls.On}">
+                                <TextBlock Grid.Column="0" Text="Lưu Excel vào:" VerticalAlignment="Center"/>
+                                <TextBox x:Name="Tab1SaveXlsFolderBox"
+                                         Grid.Column="1"
+                                         Text="{Binding SaveXls.Folder, Mode=TwoWay}"
+                                         Watermark="{Binding SaveXls.FolderHint}"
+                                         ToolTip.Tip="{Binding SaveXls.FolderHint}"/>
+                                <Button Grid.Column="2" Content="Chọn" Click="OnBrowseXlsFolderClick"
+                                        ToolTip.Tip="Chọn thư mục lưu file Excel đã sửa"/>
+                            </Grid>
+                        </StackPanel>
+                        </ScrollViewer>
 
-                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="12,6,12,10">
                                 <Button Classes="secondary"
                                         Content="Xem trước"
                                         Command="{Binding PreviewSelectedAsync}"
@@ -500,15 +551,14 @@
                                         IsVisible="{Binding Exporting}"
                                         ToolTip.Tip="Dừng xuất PDF (Esc)"/>
                             </StackPanel>
-                        </StackPanel>
-                    </StackPanel>
+                    </Grid>
                 </Grid>
             </Border>
 
-            <GridSplitter Grid.Column="3" Classes="splitter" ResizeDirection="Columns" DoubleTapped="OnSplitterDoubleTapped"/>
+            <GridSplitter x:Name="SplitterB" Grid.Column="3" Classes="splitter" ResizeDirection="Columns" DoubleTapped="OnSplitterDoubleTapped"/>
 
             <!-- Cột phải: Xem trước -->
-            <views:PreviewView Grid.Column="4" DataContext="{Binding Preview}"/>
+            <views:PreviewView x:Name="PreviewPane" Grid.Column="4" DataContext="{Binding Preview}"/>
         </Grid>
     </Grid>
 </UserControl>

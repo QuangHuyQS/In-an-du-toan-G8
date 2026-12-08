@@ -34,10 +34,20 @@ public partial class Tab1View : UserControl
 
     void OnDataContextChanged(object? sender, EventArgs e)
     {
-        if (_subscribedVm != null) _subscribedVm.PropertyChanged -= OnVmPropertyChanged;
+        if (_subscribedVm != null)
+        {
+            _subscribedVm.PropertyChanged -= OnVmPropertyChanged;
+            _subscribedVm.Files.CollectionChanged -= OnFilesChanged;
+        }
         _subscribedVm = Vm;
-        if (_subscribedVm != null) _subscribedVm.PropertyChanged += OnVmPropertyChanged;
+        if (_subscribedVm != null)
+        {
+            _subscribedVm.PropertyChanged += OnVmPropertyChanged;
+            _subscribedVm.Files.CollectionChanged += OnFilesChanged;
+        }
     }
+
+    void OnFilesChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => _zones?.RefreshStrips();
 
     void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -108,6 +118,20 @@ public partial class Tab1View : UserControl
         if (paths.Count > 0) await Vm.AddPathsAsync(paths);
     }
 
+    async void OnBrowseXlsFolderClick(object? sender, RoutedEventArgs e)
+    {
+        if (Vm == null) return;
+        var top = TopLevel.GetTopLevel(this);
+        if (top == null) return;
+        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Chọn thư mục lưu file Excel đã sửa khi in",
+            AllowMultiple = false
+        });
+        var path = folders.FirstOrDefault()?.TryGetLocalPath();
+        if (!string.IsNullOrEmpty(path)) Vm.SaveXls.Folder = path;
+    }
+
     async void OnBrowseOutFolderClick(object? sender, RoutedEventArgs e)
     {
         if (Vm == null) return;
@@ -174,37 +198,115 @@ public partial class Tab1View : UserControl
             fe.ToggleColumn(code);
     }
 
+    // ================= Bố cục vùng (P6: tách / thu gọn / co kéo như 7.1) =================
+    ZoneLayout? _zones;
+    public ZoneLayout Zones => _zones ??= BuildZones();
+
+    /// <summary>Nút ⧉ / F9 trên xem trước → MainWindow tách xem trước dùng chung 2 tab.</summary>
+    public event Action? PreviewFloatRequested;
+
+    ZoneLayout BuildZones()
+    {
+        var z = new ZoneLayout(SplitGrid, new[] { SplitterA, SplitterB }, "tab1", "In file / thư mục");
+        z.Add("L", "Danh sách file", ZoneL, new Avalonia.Size(700, 800), "F6",
+              () => Vm is { } v && v.Files.Count > 0 ? $"  ({v.Files.Count} file)" : "");
+        z.Add("M", "Tùy chọn in", ZoneM, new Avalonia.Size(760, 900), "F7");
+        z.Add("P", "Xem trước", PreviewPane, new Avalonia.Size(900, 800), "F8");
+        z.PreviewFloat = () => PreviewFloatRequested?.Invoke();
+        z.Changed += UpdateZoneButtons;
+        PreviewPane.FloatRequested += () => PreviewFloatRequested?.Invoke();
+        PreviewPane.CollapseRequested += () => Zones.ToggleCollapse("P");
+        MidGrid.RowDefinitions[1].MinHeight = 110;
+        MidGrid.RowDefinitions[3].MinHeight = 96;
+        // kéo thanh chia thì bỏ giới hạn cao mặc định của «Tùy chọn chung»
+        Tab1MidSplitter.DragStarted += (_, _) => OptionsPart.MaxHeight = double.PositiveInfinity;
+        return z;
+    }
+
+    void UpdateZoneButtons()
+    {
+        if (_zones == null) return;
+        foreach (var (key, fl, co) in new[] { ("L", Tab1FloatL, Tab1CollapseL), ("M", Tab1FloatM, Tab1CollapseM) })
+        {
+            bool f = _zones.IsFloating(key);
+            fl.Content = f ? "⇲" : "⧉";
+            ToolTip.SetTip(fl, f ? "Gắn lại vào cửa sổ chính" : "Tách ra cửa sổ riêng – kéo to, đưa sang màn hình 2");
+            co.IsVisible = !f;
+        }
+        PreviewPane.SetFloating(_zones.IsFloating("P"));
+        ApplyOptionsCap();
+    }
+
+    /// <summary>Giới hạn cao «Tùy chọn chung» chỉ khi vùng giữa nằm trong cửa sổ chính, chưa kéo, chưa thu; tách ra cửa sổ riêng thì hiện hết.</summary>
+    void ApplyOptionsCap()
+    {
+        bool floating = _zones?.IsFloating("M") == true;
+        OptionsPart.MaxHeight = !_optCollapsed && _optHeight == null && !floating ? OptDefaultMax : double.PositiveInfinity;
+    }
+
+    public void ToggleFloat(string zone) => Zones.ToggleFloat(zone);
+    public void ToggleCollapse(string zone) => Zones.ToggleCollapse(zone);
+
+    void OnFloatLClick(object? sender, RoutedEventArgs e) => Zones.ToggleFloat("L");
+    void OnFloatMClick(object? sender, RoutedEventArgs e) => Zones.ToggleFloat("M");
+    void OnCollapseLClick(object? sender, RoutedEventArgs e) => Zones.ToggleCollapse("L");
+    void OnCollapseMClick(object? sender, RoutedEventArgs e) => Zones.ToggleCollapse("M");
+
+    // ---- vùng giữa: thanh kéo giữa lưới hạng mục và «Tùy chọn chung»
+    bool _optCollapsed;
+    double? _optHeight;
+
+    void OnOptionsToggleClick(object? sender, RoutedEventArgs e) => SetOptionsCollapsed(!_optCollapsed);
+
+    void SetOptionsCollapsed(bool collapsed)
+    {
+        var row = MidGrid.RowDefinitions[3];
+        if (collapsed && !_optCollapsed && row.Height.IsAbsolute) _optHeight = row.Height.Value;
+        _optCollapsed = collapsed;
+        OptionsBody.IsVisible = !collapsed;
+        Tab1MidSplitter.IsVisible = !collapsed;
+        Tab1OptionsToggle.Content = collapsed ? "▸" : "▾";
+        ToolTip.SetTip(Tab1OptionsToggle, collapsed ? "Mở tùy chọn chung" : "Thu gọn tùy chọn chung (để lưới hạng mục rộng hơn)");
+        row.Height = !collapsed && _optHeight is { } h ? new GridLength(h, GridUnitType.Pixel) : GridLength.Auto;
+        // mặc định (chưa kéo): «Tùy chọn chung» cao tối đa OptDefaultMax, phần còn lại cho lưới hạng mục; tùy chọn cuộn bên trong
+        ApplyOptionsCap();
+    }
+
+    const double OptDefaultMax = 240;
+
+    void OnMidSplitterDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        _optHeight = null;
+        MidGrid.RowDefinitions[3].Height = GridLength.Auto;
+        ApplyOptionsCap();
+    }
+
     public void LoadLayout(UiPrefs prefs)
     {
-        if (prefs.Get("tab1.c0") is { } c0 && c0 > 0 &&
-            prefs.Get("tab1.c2") is { } c2 && c2 > 0 &&
-            prefs.Get("tab1.c4") is { } c4 && c4 > 0)
-        {
-            SplitGrid.ColumnDefinitions[0].Width = new GridLength(c0, GridUnitType.Star);
-            SplitGrid.ColumnDefinitions[2].Width = new GridLength(c2, GridUnitType.Star);
-            SplitGrid.ColumnDefinitions[4].Width = new GridLength(c4, GridUnitType.Star);
-        }
+        Zones.Load(prefs);
+        if (prefs.Get("tab1.mid.split") is { } h && h >= 96) _optHeight = h;
+        SetOptionsCollapsed(prefs.Get("tab1.mid.optcollapsed") >= 0.5);
     }
 
     public void SaveLayout(UiPrefs prefs)
     {
-        var c0 = SplitGrid.ColumnDefinitions[0].Width;
-        var c2 = SplitGrid.ColumnDefinitions[2].Width;
-        var c4 = SplitGrid.ColumnDefinitions[4].Width;
-        if (c0.IsStar && c0.Value > 0 && c2.IsStar && c2.Value > 0 && c4.IsStar && c4.Value > 0)
-        {
-            prefs.Set("tab1.c0", c0.Value);
-            prefs.Set("tab1.c2", c2.Value);
-            prefs.Set("tab1.c4", c4.Value);
-        }
+        Zones.Save(prefs);
+        var row = MidGrid.RowDefinitions[3];
+        if (!_optCollapsed && row.Height.IsAbsolute) _optHeight = row.Height.Value;
+        if (_optHeight is { } h) prefs.Set("tab1.mid.split", h); else prefs.Remove("tab1.mid.split");
+        prefs.Set("tab1.mid.optcollapsed", _optCollapsed ? 1 : 0);
     }
 
+    /// <summary>Mở lại các vùng đã tách ở lần trước (khi cửa sổ chính đã hiện).</summary>
+    public void RestoreFloats() => Zones.RestoreFloats();
+
+    /// <summary>«Bố cục mặc định».</summary>
     public void ResetSplitters()
     {
-        SplitGrid.ColumnDefinitions[0].Width = new GridLength(0.9, GridUnitType.Star);
-        SplitGrid.ColumnDefinitions[2].Width = new GridLength(1.2, GridUnitType.Star);
-        SplitGrid.ColumnDefinitions[4].Width = new GridLength(1.3, GridUnitType.Star);
+        Zones.Reset();
+        _optHeight = null;
+        SetOptionsCollapsed(false);
     }
 
-    void OnSplitterDoubleTapped(object? sender, TappedEventArgs e) => ResetSplitters();
+    void OnSplitterDoubleTapped(object? sender, TappedEventArgs e) => Zones.ResetStars();
 }

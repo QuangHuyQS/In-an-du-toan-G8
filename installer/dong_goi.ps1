@@ -19,6 +19,10 @@ $label = "8." + $d.ToString("yy") + "." + $d.ToString("MMdd")
 if (Test-Path dist\app) { Remove-Item dist\app -Recurse -Force }
 dotnet publish src\InAnG8.App -c Release -r win-x64 --self-contained true -o dist\app -v q "-p:Version=$ver"
 if ($LASTEXITCODE -ne 0) { throw "publish lỗi" }
+# giấy phép: LICENSE của phần mềm + giấy phép thư viện bên thứ ba vào dist\app\Licenses
+Copy-Item LICENSE.txt dist\app\LICENSE.txt
+py -I tools\gom_giay_phep.py dist\app
+if ($LASTEXITCODE -ne 0) { throw "gom giấy phép lỗi" }
 
 # 2. video (nén lại H.264 nếu đưa mp4 gốc)
 New-Item -ItemType Directory -Force dist\video | Out-Null

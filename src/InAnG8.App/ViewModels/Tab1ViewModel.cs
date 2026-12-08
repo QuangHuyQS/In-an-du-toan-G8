@@ -49,6 +49,8 @@ public sealed class Tab1ViewModel : VmBase
     public string Paper => _paperIndex == 1 ? "A3" : "A4";
     /// <summary>Mở thư mục PDF sau khi xuất xong.</summary>
     public bool OpenFolderAfter { get => _openFolder; set => Set(ref _openFolder, value); }
+    /// <summary>Lưu file Excel đã sửa khi in + nơi lưu.</summary>
+    public XlsSaveOption SaveXls { get; } = new("tab1");
 
     public bool Exporting { get => _exporting; private set { if (Set(ref _exporting, value)) RaiseButtons(); } }
     public bool PreviewBusy { get => _previewBusy; private set { if (Set(ref _previewBusy, value)) RaiseButtons(); } }
@@ -215,7 +217,8 @@ public sealed class Tab1ViewModel : VmBase
         var ct = _cts.Token;
         _main.BeginProgress(list.Count);
         _main.AddLog($"===== Bắt đầu xuất PDF {list.Count} file =====");
-        int ok = 0, bad = 0, done = 0;
+        int ok = 0, bad = 0, done = 0, nXls = 0;
+        var popt = SaveXls.ToPrintOptions();
         var sw = System.Diagnostics.Stopwatch.StartNew();
         foreach (var f in list)
         {
@@ -230,7 +233,8 @@ public sealed class Tab1ViewModel : VmBase
                 if (plan == null) { bad++; line = "LỖI  " + f.Name + " → " + msg; f.Status = "Lỗi xuất"; }
                 else
                 {
-                    var r = await _main.Worker.Run(h => h.Print(plan, null, ct));
+                    var r = await _main.Worker.Run(h => h.Print(plan, popt, ct));
+                    if (r.Xls is { Count: > 0 }) { nXls += r.Xls.Count; foreach (var x in r.Xls) _main.AddLog("      Excel: " + x); }
                     if (r.Ok) { ok++; f.Status = "Đã xuất"; line = "OK   " + f.Name + " → " + string.Join(", ", r.Pdfs.Select(Path.GetFileName)); }
                     else { bad++; f.Status = r.UserMessage == "Đã hủy." ? "Đã dừng" : "Lỗi xuất"; line = "LỖI  " + f.Name + " → " + r.UserMessage; }
                     foreach (var w in r.Warnings) _main.AddLog("      " + (w.StartsWith(HostLog.HashPrefix) ? "### " + w[HostLog.HashPrefix.Length..] : w));
@@ -243,6 +247,7 @@ public sealed class Tab1ViewModel : VmBase
         }
         bool stopped = ct.IsCancellationRequested;
         var sum = (stopped ? "Đã dừng. " : "Hoàn tất. ") + ok + " file thành công" + (bad > 0 ? ", " + bad + " file lỗi (xem nhật ký)" : "")
+                  + (nXls > 0 ? $", lưu {nXls} file Excel đã sửa" : "")
                   + $" – {sw.Elapsed.TotalSeconds:0} s.";
         _main.AddLog("===== " + sum);
         _main.SetStatus(sum);

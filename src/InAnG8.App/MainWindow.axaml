@@ -197,6 +197,8 @@
                                 <MenuItem Header="Xem video hướng dẫn" Command="{Binding OpenVideo}" IsVisible="{Binding HasVideo}"/>
                                 <Separator/>
                                 <MenuItem Header="Bố cục mặc định" Click="OnResetLayoutClick"/>
+                                <Separator/>
+                                <MenuItem Header="{Binding CopyrightText}" IsEnabled="False"/>
                             </MenuFlyout>
                         </Button.Flyout>
                     </Button>
@@ -470,6 +472,11 @@
                                    Foreground="{DynamicResource TextSecondaryBrush}"/>
                     </Border>
                 </StackPanel>
+                <TextBlock x:Name="WelcomeCopyright"
+                           Text="{Binding CopyrightText}"
+                           FontSize="12"
+                           Margin="0,-8,0,0"
+                           Foreground="{DynamicResource TextSecondaryBrush}"/>
 
                 <!-- 3 bước sử dụng -->
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
@@ -549,7 +556,7 @@
                                 <TextBlock Grid.Row="4" Grid.Column="1" Text="Dừng khi đang chạy / Đóng màn chào" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </Grid>
 
-                            <Grid Grid.Column="1" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="4">
+                            <Grid Grid.Column="1" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="4">
                                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Delete" FontWeight="SemiBold" FontSize="11.5"/>
                                 <TextBlock Grid.Row="0" Grid.Column="1" Text="Bỏ file đang chọn (Tab 1)" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
 
@@ -561,6 +568,12 @@
 
                                 <TextBlock Grid.Row="3" Grid.Column="0" Text="F1" FontWeight="SemiBold" FontSize="11.5"/>
                                 <TextBlock Grid.Row="3" Grid.Column="1" Text="Mở màn chào" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+
+                                <TextBlock Grid.Row="4" Grid.Column="0" Text="F6 / F7 / F8" FontWeight="SemiBold" FontSize="11.5"/>
+                                <TextBlock Grid.Row="4" Grid.Column="1" Text="Thu gọn / mở vùng trái / giữa / xem trước" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+
+                                <TextBlock Grid.Row="5" Grid.Column="0" Text="F9" FontWeight="SemiBold" FontSize="11.5"/>
+                                <TextBlock Grid.Row="5" Grid.Column="1" Text="Tách xem trước ra cửa sổ riêng / gắn lại (nút ⧉ trên mỗi vùng: tách vùng đó)" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                             </Grid>
                         </Grid>
                     </StackPanel>

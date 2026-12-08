@@ -150,6 +150,8 @@ public sealed class Tab2ViewModel : VmBase
     /// <summary>Thư mục lưu PDF ("" = &lt;thư mục file tổng&gt;\PDF).</summary>
     public string OutFolder { get => _outFolder; set => Set(ref _outFolder, value ?? ""); }
     public bool OpenFolderAfter { get => _openFolder; set => Set(ref _openFolder, value); }
+    /// <summary>Lưu file Excel đã sửa khi in + nơi lưu.</summary>
+    public XlsSaveOption SaveXls { get; } = new("tab2");
 
     /// <summary>"53 mục trong bảng · 102 mục in · 38 file chi tiết".</summary>
     public string ScanSummary { get => _scanSummary; private set => Set(ref _scanSummary, value); }
@@ -446,13 +448,15 @@ public sealed class Tab2ViewModel : VmBase
         var ct = _cts.Token;
         var opt = new TongOptions { SheetName = _sumSheet?.Name ?? "", OutFolder = FullOut(), CanOpen = CanOpen, RowSel = RowSel(true) };
         var s = Settings(); var sum = _sumPath;
+        var popt = SaveXls.ToPrintOptions();
         int nFiles = _scan?.Files.Count ?? 1;
         _main.BeginProgress(Math.Max(1, nFiles));
         _main.AddLog("===== Bắt đầu xuất theo file tổng: " + Path.GetFileName(sum) + " =====");
         var prog = new Progress<TongProgress>(p => { _main.AddLog(p.Message); if (p.Index > 0) { _main.StepProgress(p.Index); _main.SetStatusOnly(p.Message.Trim()); } });
         try
         {
-            var res = await _main.Worker.Run(h => TongPrinter.Run(sum, opt, s, h, null, prog, ct));
+            var res = await _main.Worker.Run(h => TongPrinter.Run(sum, opt, s, h, popt, prog, ct));
+            foreach (var x in res.Xls) _main.AddLog("   Excel: " + x);
             Report = res.Report; ReportFile = res.ReportFile;
             foreach (var w in res.Warnings) _main.AddLog("   " + w);
             foreach (var j in res.Scan.Jobs)
@@ -461,7 +465,8 @@ public sealed class Tab2ViewModel : VmBase
                 if (vm == null || !vm.HasLink) continue;
                 vm.Status = j.Done ? "Đã xuất" : j.Skip ? "" : j.Note.Length > 0 ? "Lỗi: " + j.Note : vm.Status;
             }
-            var msg = (res.Canceled ? "Đã dừng. " : "Hoàn tất. ") + $"{res.Exported} mục đã xuất – {res.Elapsed.TotalSeconds:0} s.";
+            var msg = (res.Canceled ? "Đã dừng. " : "Hoàn tất. ") + $"{res.Exported} mục đã xuất"
+                      + (res.Xls.Count > 0 ? $", lưu {res.Xls.Count} file Excel đã sửa" : "") + $" – {res.Elapsed.TotalSeconds:0} s.";
             _main.AddLog("===== " + msg + (ReportFile.Length > 0 ? "  Báo cáo: " + ReportFile : ""));
             _main.SetStatus(msg);
             if (_openFolder && res.Exported > 0) MainViewModel.OpenFolder(res.Scan.OutFolder);

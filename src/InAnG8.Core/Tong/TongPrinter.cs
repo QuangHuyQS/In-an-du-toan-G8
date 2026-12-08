@@ -81,6 +81,8 @@ public sealed class TongRunResult
     public List<string> HashLog { get; } = new();
     /// <summary>Cảnh báo của host (không gồm nhật ký ###) theo file.</summary>
     public List<string> Warnings { get; } = new();
+    /// <summary>File Excel đã lưu kèm PDF (PrintOptions.SaveXls).</summary>
+    public List<string> Xls { get; } = new();
     /// <summary>Đường dẫn BAO_CAO_XUAT_*.txt đã ghi ("" = không ghi).</summary>
     public string ReportFile { get; set; } = "";
     public bool Canceled { get; set; }
@@ -165,6 +167,7 @@ public static class TongPrinter
                     if (x.StartsWith(HostLog.HashPrefix, StringComparison.Ordinal)) res.HashLog.Add(x[HostLog.HashPrefix.Length..]);
                     else res.Warnings.Add(TongUtil.GetFileName2(fp.Path) + ": " + x);
                 }
+                if (hr.Xls != null) res.Xls.AddRange(hr.Xls);
                 if (!hr.Ok && hr.UserMessage == "Đã hủy.") res.Canceled = true;
             }
             ApplyResult(r, w, hr);

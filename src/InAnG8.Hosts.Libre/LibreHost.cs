@@ -173,6 +173,9 @@ public sealed class LibreHost : IPrintHost
             var node = JsonNode.Parse(plan.ToJson())!.AsObject();
             var (cw, rh) = XlsGeometry(plan.Source);
             node["xlsColWidths"] = cw; node["xlsRowHeights"] = rh;
+            if (opt?.SaveXls == true && node["pdfs"] is JsonArray jobs)
+                for (int i = 0; i < jobs.Count && i < plan.Pdfs.Count; i++)
+                    if (jobs[i] is JsonObject jo) jo["saveXls"] = XlsCopy.PathFor(plan.Pdfs[i].Output, plan.Source, opt.SaveXlsDir);
             File.WriteAllText(planPath, node.ToJsonString(PrintPlan.Json), new UTF8Encoding(false));
 
             var psi = new ProcessStartInfo(_python) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true };
@@ -202,12 +205,13 @@ public sealed class LibreHost : IPrintHost
             using var doc = JsonDocument.Parse(File.ReadAllText(resPath));
             var r = doc.RootElement;
             var pdfs = r.GetProperty("pdfs").EnumerateArray().Select(x => x.GetString()!).ToList();
+            var xls = r.TryGetProperty("xls", out var xe) ? xe.EnumerateArray().Select(x => x.GetString()!).ToList() : new List<string>();
             warn.AddRange(r.GetProperty("warnings").EnumerateArray().Select(x => x.GetString()!));
             bool ok = r.GetProperty("ok").GetBoolean();
             string? msg = r.GetProperty("error").ValueKind == JsonValueKind.String ? r.GetProperty("error").GetString() : null;
             try { Directory.Delete(work, true); } catch { }
-            if (ct.IsCancellationRequested) return new HostResult(false, pdfs, warn, "Đã hủy.", sw.Elapsed);
-            return new HostResult(ok, pdfs, warn, msg, sw.Elapsed);
+            if (ct.IsCancellationRequested) return new HostResult(false, pdfs, warn, "Đã hủy.", sw.Elapsed, xls);
+            return new HostResult(ok, pdfs, warn, msg, sw.Elapsed, xls);
         }
         catch (OperationCanceledException) { return new HostResult(false, Array.Empty<string>(), warn, "Đã hủy.", sw.Elapsed); }
         catch (Exception e)

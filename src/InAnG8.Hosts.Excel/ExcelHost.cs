@@ -20,6 +20,7 @@ public sealed class ExcelHost : IPrintHost
         var sw = Stopwatch.StartNew();
         var warn = new List<string>();
         var pdfs = new List<string>();
+        var xls = new List<string>();
         try
         {
             S.Run<int>(app =>
@@ -41,19 +42,32 @@ public sealed class ExcelHost : IPrintHost
                         pdfs.Add(job.Output);
                         if (opt.DumpLaidOut)
                             wb.SaveCopyAs(job.Output + ".laidout" + Path.GetExtension(plan.Source));
+                        if (opt.SaveXls)
+                        {
+                            // bản chép đúng như lúc in PDF này; file gốc mở chỉ đọc, đóng không lưu
+                            var xp = XlsCopy.PathFor(job.Output, plan.Source, opt.SaveXlsDir);
+                            try
+                            {
+                                Directory.CreateDirectory(Path.GetDirectoryName(xp)!);
+                                if (File.Exists(xp)) File.Delete(xp);
+                                wb.SaveCopyAs(xp);
+                                xls.Add(xp);
+                            }
+                            catch (Exception e) { warn.Add("Không lưu được file Excel " + xp + ": " + e.Message); }
+                        }
                         foreach (var op in job.After) ex.Run(op);
                     }
                 }
                 finally { try { wb.Close(false); } catch { } }
                 return 0;
             });
-            return new HostResult(true, pdfs, warn, null, sw.Elapsed);
+            return new HostResult(true, pdfs, warn, null, sw.Elapsed, xls);
         }
-        catch (OperationCanceledException) { return new HostResult(false, pdfs, warn, "Đã hủy.", sw.Elapsed); }
+        catch (OperationCanceledException) { return new HostResult(false, pdfs, warn, "Đã hủy.", sw.Elapsed, xls); }
         catch (Exception e)
         {
             warn.Add(e.ToString());
-            return new HostResult(false, pdfs, warn, "Excel báo lỗi khi in: " + e.Message, sw.Elapsed);
+            return new HostResult(false, pdfs, warn, "Excel báo lỗi khi in: " + e.Message, sw.Elapsed, xls);
         }
     }
 

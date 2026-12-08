@@ -17,11 +17,17 @@
                     BorderBrush="{DynamicResource PanelBorderBrush}"
                     BorderThickness="0,0,0,1">
                 <StackPanel Spacing="6">
-                    <TextBlock Text="{Binding Title}"
-                               FontWeight="Bold"
-                               TextTrimming="CharacterEllipsis"
-                               ToolTip.Tip="{Binding Title}"
-                               VerticalAlignment="Center"/>
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                        <TextBlock Text="{Binding Title}"
+                                   FontWeight="Bold"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding Title}"
+                                   VerticalAlignment="Center"/>
+                        <Button x:Name="PreviewFloatButton" Grid.Column="1" Classes="mini zone" Content="⧉"
+                                Click="OnFloatClick" ToolTip.Tip="Tách xem trước ra cửa sổ riêng / màn hình 2 (F9)"/>
+                        <Button x:Name="PreviewCollapseButton" Grid.Column="2" Classes="mini zone" Content="»"
+                                Click="OnCollapseClick" ToolTip.Tip="Thu gọn vùng xem trước (F8)"/>
+                    </Grid>
 
                     <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <ComboBox ItemsSource="{Binding PdfNames}"

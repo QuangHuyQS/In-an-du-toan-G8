@@ -20,6 +20,22 @@ public partial class PreviewView : UserControl
 
     PreviewViewModel? Vm => DataContext as PreviewViewModel;
 
+    /// <summary>Nút ⧉ / ⇲ (tách / gắn xem trước, dùng chung 2 tab – MainWindow lo).</summary>
+    public event Action? FloatRequested;
+    /// <summary>Nút » thu gọn vùng xem trước.</summary>
+    public event Action? CollapseRequested;
+
+    void OnFloatClick(object? sender, RoutedEventArgs e) => FloatRequested?.Invoke();
+    void OnCollapseClick(object? sender, RoutedEventArgs e) => CollapseRequested?.Invoke();
+
+    /// <summary>Đổi chữ nút khi xem trước đang nổi / đang gắn.</summary>
+    public void SetFloating(bool floating)
+    {
+        PreviewFloatButton.Content = floating ? "⇲" : "⧉";
+        ToolTip.SetTip(PreviewFloatButton, floating ? "Gắn xem trước lại vào cửa sổ chính (F9)" : "Tách xem trước ra cửa sổ riêng / màn hình 2 (F9)");
+        PreviewCollapseButton.IsVisible = !floating;
+    }
+
     void OnDataContextChanged(object? sender, EventArgs e)
     {
         ApplyZoom();

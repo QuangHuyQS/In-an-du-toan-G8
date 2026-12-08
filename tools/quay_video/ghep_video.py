@@ -14,6 +14,26 @@ F = 'C:/Windows/Fonts/'
 f_cap = ImageFont.truetype(F + 'segoeui.ttf', 24)
 f_step = ImageFont.truetype(F + 'segoeuib.ttf', 18)
 f_tag = ImageFont.truetype(F + 'segoeuib.ttf', 20)
+# Segoe UI thiếu ⧉ ⇲ ▾ ▸ ◀ ▶ ↺ … → ký tự thiếu vẽ bằng Segoe UI Symbol (không thì ra ô vuông)
+from fontTools.ttLib import TTFont
+_CMAP = set(TTFont(F + 'segoeui.ttf').getBestCmap()) | set(TTFont(F + 'segoeuib.ttf').getBestCmap())
+_SYM = {}
+def sym(font):
+    k = font.size
+    if k not in _SYM: _SYM[k] = ImageFont.truetype(F + 'seguisym.ttf', k)
+    return _SYM[k]
+def runs(text, font):
+    out = []
+    for ch in text:
+        f = font if ord(ch) in _CMAP or ch == ' ' else sym(font)
+        if out and out[-1][1] is f: out[-1][0] += ch
+        else: out.append([ch, f])
+    return out
+def tlen(d, text, font): return sum(d.textlength(t, font=f) for t, f in runs(text, font))
+def dtext(d, xy, text, font, fill):
+    x, y = xy
+    for t, f in runs(text, font):
+        d.text((x, y), t, font=f, fill=fill); x += d.textlength(t, font=f)
 ORANGE = (255, 140, 0)
 BLUE = (0, 103, 192)
 
@@ -23,7 +43,7 @@ def wrap(d, text, font, maxw):
     lines, cur = [], ''
     for wd in text.split(' '):
         t = (cur + ' ' + wd).strip()
-        if d.textlength(t, font=font) <= maxw: cur = t
+        if tlen(d, t, font) <= maxw: cur = t
         else: lines.append(cur); cur = wd
     if cur: lines.append(cur)
     return lines
@@ -57,18 +77,18 @@ def frame(img, s, cur_xy, ripple, timelapse, idx_step, n_step):
         d.line(pts + [pts[0]], fill=(0, 0, 0), width=2)
     if timelapse:
         t = '▶▶ tua nhanh'
-        tw = d.textlength(t, font=f_tag)
+        tw = tlen(d, t, f_tag)
         d.rounded_rectangle((W - tw - 34, 10, W - 10, 44), 8, fill=(0, 0, 0, 150))
-        d.text((W - tw - 22, 13), t, font=f_tag, fill=(255, 255, 255))
+        dtext(d, (W - tw - 22, 13), t, f_tag, (255, 255, 255))
     # thanh phụ đề
     d.rectangle((0, H0, W, H), fill=(32, 36, 44))
     d.rectangle((0, H0, W, H0 + 4), fill=BLUE)
     st = s.get('step') or ''
     lab = f'{st}' + (f'   ·   bước {idx_step}/{n_step}' if idx_step else '')
-    d.text((24, H0 + 12), lab, font=f_step, fill=(140, 190, 255))
+    dtext(d, (24, H0 + 12), lab, f_step, (140, 190, 255))
     lines = wrap(d, s['cap'], f_cap, W - 48)[:2]
     for i, ln in enumerate(lines):
-        d.text((24, H0 + 40 + i * 33), ln, font=f_cap, fill=(255, 255, 255))
+        dtext(d, (24, H0 + 40 + i * 33), ln, f_cap, (255, 255, 255))
     return canvas
 
 def ease(t): return 0.5 - 0.5 * math.cos(math.pi * min(1, max(0, t)))

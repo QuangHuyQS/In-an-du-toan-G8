@@ -8,6 +8,11 @@
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+    <!-- Bản quyền: hiện ở Thuộc tính tệp .exe > Chi tiết -->
+    <Product>In ấn dự toán G8 – bản 8</Product>
+    <Authors>Nguyễn Quang Huy</Authors>
+    <Company>Nguyễn Quang Huy</Company>
+    <Copyright>Bản quyền © 2026 Nguyễn Quang Huy – ĐT 0969087360. Giữ toàn quyền.</Copyright>
   </PropertyGroup>
 
   <ItemGroup>

@@ -4,6 +4,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using InAnG8.App;
@@ -18,7 +20,7 @@ var scenes = new List<object>();
 int n = 0;
 // Giữ nguyên trạng thái của người dùng: màn chào (da_chao.txt) + bố cục (bo_cuc.txt) – quay xong trả lại
 var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "InAnG8");
-var keep = new[] { "da_chao.txt", "bo_cuc.txt", "ten_tren_ban_in.txt" }.ToDictionary(f => f, f => File.Exists(Path.Combine(appData, f)) ? File.ReadAllBytes(Path.Combine(appData, f)) : null);
+var keep = new[] { "da_chao.txt", "bo_cuc.txt", "ten_tren_ban_in.txt", "luu_excel.txt" }.ToDictionary(f => f, f => File.Exists(Path.Combine(appData, f)) ? File.ReadAllBytes(Path.Combine(appData, f)) : null);
 foreach (var f in keep.Keys) try { File.Delete(Path.Combine(appData, f)); } catch { }
 var w = new MainWindow { Width = 1400, Height = 850 };
 w.Show();
@@ -26,9 +28,53 @@ var vm = (MainViewModel)w.DataContext!;
 vm.Names.Clear();   // quay với tên trống (giữ tên trong từng file); tên của người dùng trả lại khi xong (keep)
 
 void Pump(int ms = 250) { var e = DateTime.Now.AddMilliseconds(ms); while (DateTime.Now < e) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(15); } }
+// Cửa sổ con (vùng đã tách): vẽ lồng lên khung hình chính ở góc phải, có bóng + thanh tiêu đề
+const double TB = 30;
+List<Window> Kids() => w.OwnedWindows.OfType<Window>().Where(k => k.IsVisible).ToList();
+(double x, double y, double s) KidPlace(Window k)
+{
+    var ks = Kids(); int i = Math.Max(0, ks.IndexOf(k));
+    double W = w.Bounds.Width, H = w.Bounds.Height, kw = k.Bounds.Width, kh = k.Bounds.Height;
+    double s = Math.Min(1, Math.Min(0.6 * W / kw, (H - 60 - TB) / kh));
+    return (W - kw * s - 30 - i * 46, 26 + i * 34, s);
+}
+double[] KidRect(Window k) { var (x, y, s) = KidPlace(k); return new[] { x, y, k.Bounds.Width * s, k.Bounds.Height * s + TB }; }
+Bitmap Frame()
+{
+    var main = w.CaptureRenderedFrame()!;
+    var ks = Kids(); if (ks.Count == 0) return main;
+    var rtb = new RenderTargetBitmap(main.PixelSize, main.Dpi);
+    using (var dc = rtb.CreateDrawingContext())
+    {
+        var full = new Rect(main.Size);
+        dc.DrawImage(main, full, full);
+        dc.FillRectangle(new SolidColorBrush(Color.FromArgb(45, 0, 0, 0)), full);
+        foreach (var k in ks)
+        {
+            var kf = k.CaptureRenderedFrame()!; var (x, y, s) = KidPlace(k);
+            double kw = k.Bounds.Width * s, kh = k.Bounds.Height * s;
+            for (int j = 10; j >= 1; j--)
+                dc.FillRectangle(new SolidColorBrush(Color.FromArgb(10, 0, 0, 0)), new Rect(x - j + 5, y - j + 8, kw + 2 * j, kh + TB + 2 * j), 8);
+            dc.FillRectangle(new SolidColorBrush(Color.FromRgb(238, 241, 246)), new Rect(x, y, kw, TB));
+            var ft = new FormattedText(k.Title ?? "", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 13, Brushes.Black);
+            dc.DrawText(ft, new Point(x + 12, y + (TB - ft.Height) / 2));
+            var bt = new FormattedText("—      ☐      ✕", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 13, Brushes.DimGray);
+            dc.DrawText(bt, new Point(x + kw - bt.Width - 14, y + (TB - bt.Height) / 2));
+            dc.DrawImage(kf, new Rect(kf.Size), new Rect(x, y + TB, kw, kh));
+            dc.DrawRectangle(null, new Pen(new SolidColorBrush(Color.FromRgb(0, 120, 215)), 1.5), new Rect(x, y, kw, kh + TB));
+        }
+    }
+    return rtb;
+}
 double[]? R(Control? c)
 {
     if (c == null) return null;
+    if (TopLevel.GetTopLevel(c) is Window kw0 && !ReferenceEquals(kw0, w))
+    {
+        var q = c.TranslatePoint(new Point(0, 0), kw0); if (q == null) return null;
+        var (kx, ky, ks0) = KidPlace(kw0);
+        return new[] { kx + q.Value.X * ks0, ky + TB + q.Value.Y * ks0, c.Bounds.Width * ks0, c.Bounds.Height * ks0 };
+    }
     var p = c.TranslatePoint(new Point(0, 0), w); if (p == null) return null;
     return new[] { p.Value.X, p.Value.Y, c.Bounds.Width, c.Bounds.Height };
 }
@@ -41,7 +87,7 @@ double[]? RU(params Control?[] cs)
 void Shot(string cap, object? target = null, double hold = 3.0, bool click = false, string step = "")
 {
     Pump();
-    var f = w.CaptureRenderedFrame(); var name = $"{n++:D4}.png"; f!.Save(Path.Combine(outDir, name));
+    var f = Frame(); var name = $"{n++:D4}.png"; f.Save(Path.Combine(outDir, name));
     scenes.Add(new { img = name, cap, rect = target is double[] d ? d : R(target as Control), hold, click, step });
     Console.WriteLine($"{name} {(target == null ? "-" : "x")} {cap}");
 }
@@ -90,7 +136,7 @@ double Drag(Control sp, double dx, double dy, string cap, string step, int steps
     {
         var p = new Point(p0.X + dx * i / steps, p0.Y + dy * i / steps);
         w.MouseMove(p, RawInputModifiers.LeftMouseButton); Pump(60);
-        var f = w.CaptureRenderedFrame(); var name = $"{n++:D4}.png"; f!.Save(Path.Combine(outDir, name));
+        var f = Frame(); var name = $"{n++:D4}.png"; f.Save(Path.Combine(outDir, name));
         scenes.Add(new { img = name, cap, rect = (double[]?)null, hold = 0.12, click = false, step, cur = new[] { p.X, p.Y }, drag = true });
     }
     var pe = new Point(p0.X + dx, p0.Y + dy);
@@ -99,6 +145,9 @@ double Drag(Control sp, double dx, double dy, string cap, string step, int steps
     return dx != 0 ? R(sp)![0] - r[0] : R(sp)![1] - r[1];   // quãng thực kéo được (vùng có bề rộng tối thiểu)
 }
 List<GridSplitter> Splits(bool rows = false) => All<GridSplitter>(w).Where(g => (g.ResizeDirection == GridResizeDirection.Rows) == rows).OrderBy(g => R(g)![0]).ToList();
+void Press(Button b) { b.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); Pump(450); }
+void KeyF(Key k) { w.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = k, Source = w }); Pump(450); }
+T Nm<T>(string name, Visual? root = null) where T : Control => All<T>(root ?? w).First(c => c.Name == name);
 void Resize(double ww, double hh, string cap, string step, double hold)
 {
     w.Width = ww; w.Height = hh; Pump(400);
@@ -121,7 +170,7 @@ if (vm.ShowWelcome)
     var card = title.FindAncestorOfType<Border>()!;
     Shot("Lần đầu mở, app hiện màn chào: 3 bước dùng, phiên bản, và nút xem video này.", card, 5, false, "Mở đầu");
     var pk = All<TextBlock>(w).FirstOrDefault(t => t.Text == "Phím tắt");
-    if (pk != null) Shot("Bảng phím tắt: Ctrl+1 / Ctrl+2 đổi tab, Ctrl+O thêm file, F5 xem trước, Ctrl+Enter xuất, Ctrl+L bật / tắt nhật ký, F1 mở lại màn chào.", pk.FindAncestorOfType<Border>(), 6, false, "Mở đầu");
+    if (pk != null) Shot("Bảng phím tắt: Ctrl+1 / Ctrl+2 đổi tab, Ctrl+O thêm file, F5 xem trước, Ctrl+Enter xuất, Ctrl+L bật / tắt nhật ký, F1 mở lại màn chào; mới: F6 / F7 / F8 thu gọn vùng, F9 tách xem trước.", pk.FindAncestorOfType<Border>(), 6, false, "Mở đầu");
     var bd = Btn("Bắt đầu");
     Shot("Bấm «Bắt đầu» để vào app. Lần sau mở không hiện nữa.", bd, 3, true, "Mở đầu");
     Click(bd);
@@ -267,6 +316,67 @@ Shot("Mỗi vùng có bề rộng tối thiểu, kéo quá thì dừng lại. Nh
 Drag(Splits()[1], -m1, 0, "Kéo lại như cũ.", SK, 8);
 Drag(Splits()[0], -m0, 0, "Kéo lại như cũ.", SK, 8);
 
+// ===== P6: tách vùng ra cửa sổ riêng / thu gọn =====
+var SP = "Tách vùng ra cửa sổ riêng / thu gọn";
+var fM = Nm<Button>("Tab1FloatM"); var cM = Nm<Button>("Tab1CollapseM");
+Shot("Mới: đầu mỗi vùng có nút ⧉ = tách vùng ra cửa sổ riêng, « / » = thu gọn vùng thành dải hẹp.", RU(fM, cM), 4.5, false, SP);
+Shot("Vùng giữa (thao tác) bị chật? Bấm ⧉ để tách nó ra.", fM, 3, true, SP);
+Press(fM);
+var kidM = Kids().LastOrDefault();
+if (kidM != null)
+{
+    Shot("Vùng giữa thành cửa sổ riêng: kéo to tùy ý, đưa sang màn hình thứ 2. Cửa sổ chính chia lại chỗ cho danh sách file và xem trước.", KidRect(kidM), 6, false, SP);
+    Shot("Trong cửa sổ tách vẫn thao tác đầy đủ: lưới hạng mục × sheet, thứ tự sheet, tùy chọn in.", KidRect(kidM), 4.5, false, SP);
+    var dock = All<Button>(kidM).FirstOrDefault(b => b.Name == "ZoneDockButton");
+    if (dock != null)
+    {
+        Shot("Bấm «⇲ Gắn lại vào cửa sổ chính» (hoặc đóng cửa sổ đó) để gắn vùng về chỗ cũ.", dock, 4, true, SP);
+        Press(dock);
+    }
+    else Press(fM);
+    Shot("Đã gắn lại. Vùng nào đang tách được app nhớ, lần mở sau tự tách lại đúng chỗ.", null, 4, false, SP);
+}
+var cL = Nm<Button>("Tab1CollapseL");
+Shot("Bấm « (hoặc phím F6) để thu gọn danh sách file thành dải hẹp bên trái.", cL, 3.5, true, SP);
+KeyF(Key.F6);
+Shot("Danh sách file đã thu gọn, vùng giữa và xem trước rộng ra. Bấm vào dải hẹp hoặc F6 lần nữa để mở lại. F7 = vùng giữa, F8 = xem trước.", null, 5.5, false, SP);
+KeyF(Key.F6);
+Shot("Đã mở lại. App luôn giữ ít nhất một vùng trong cửa sổ chính.", null, 3, false, SP);
+var optT = Nm<Button>("Tab1OptionsToggle");
+Shot("Tùy chọn chung chiếm chỗ của lưới hạng mục? Bấm ▾ để thu gọn tùy chọn.", optT, 3.5, true, SP);
+Press(optT);
+Shot("Lưới hạng mục cao hơn hẳn. Bấm ▸ để mở lại tùy chọn.", null, 4, false, SP);
+Press(optT);
+var midSp = All<GridSplitter>(w).FirstOrDefault(g => g.Name == "Tab1MidSplitter");
+if (midSp != null)
+{
+    var dm = Drag(midSp, 0, -110, "Hoặc kéo khe ngang giữa lưới hạng mục và tùy chọn chung lên / xuống.", SP, 10);
+    Drag(midSp, 0, -dm, "Kéo lại như cũ.", SP, 6);
+    w.MouseMove(new Point(w.Bounds.Width / 2, w.Bounds.Height - 8), RawInputModifiers.None); Pump(600);   // rời khe: tắt tooltip
+}
+var pfb = All<Button>(w).FirstOrDefault(b => b.Name == "PreviewFloatButton");
+if (pfb != null) Shot("Xem trước cũng tách được: nút ⧉ trên khung xem trước, hoặc phím F9.", pfb, 3.5, true, SP);
+KeyF(Key.F9); Pump(3000);
+var kidP = Kids().LastOrDefault();
+if (kidP != null)
+{
+    Shot("Xem trước thành cửa sổ riêng – đặt sang màn hình 2 cho to; vùng giữa ở cửa sổ chính rộng ra.", KidRect(kidP), 5.5, false, SP);
+    Shot("Đổi sang tab 2 thì cửa sổ xem trước này hiện bản xem trước của tab 2 (đi theo tab). Bấm F9 lần nữa để gắn lại.", KidRect(kidP), 5, false, SP);
+}
+KeyF(Key.F9);
+Pump(300);
+
+// ===== Lưu file Excel đã sửa khi in =====
+var SX = "Lưu file Excel đã sửa khi in";
+var sxc = Nm<CheckBox>("Tab1SaveXlsCheck");
+sxc.BringIntoView(); Pump(300);
+Shot("Mới: tick «Lưu file Excel đã sửa khi in» – mỗi PDF kèm một bản Excel đúng như lúc in (đã đổi tên dự án / công trình / hạng mục, đã dàn trang).", sxc, 6, true, SX);
+t1.SaveXls.Folder = ""; t1.SaveXls.On = true; Pump(300);
+var sxb = Nm<TextBox>("Tab1SaveXlsFolderBox");
+sxb.BringIntoView(); Pump(300);
+Shot("«Lưu Excel vào»: để trống = thư mục con «Excel khi in» cạnh PDF; bấm «Chọn» để chọn chỗ lưu khác; xoá trắng ô = về mặc định.", Up(sxb), 6, false, SX);
+Shot("File gốc không bị sửa: app chỉ lưu bản sao. Tab 2 (in theo file tổng) cũng có tùy chọn này.", Up(sxb), 4, false, SX);
+
 // Xuất: chỉ giữ 2 file
 foreach (var f in t1.Files) if (f != f1 && f != fN) f.IsChecked = false;
 Pump();
@@ -278,6 +388,11 @@ WaitBusy(() => t1.Exporting, "Đang xuất… thanh tiến độ và nhật ký 
 Shot("Xuất xong: trạng thái từng file hiện ở danh sách, chi tiết ở «Nhật ký».", All<Control>(w).FirstOrDefault(c => c.Name == "LogList") ?? tree, 5, false, S1);
 var outs = Directory.GetFiles(pdfOut, "*.pdf");
 Console.WriteLine("PDF tab1: " + outs.Length + " -> " + string.Join(" | ", outs.Select(Path.GetFileName)));
+var xdir = Path.Combine(pdfOut, InAnG8.Core.Plan.XlsCopy.DefaultSubDir);
+var xls = Directory.Exists(xdir) ? Directory.GetFiles(xdir) : Array.Empty<string>();
+Console.WriteLine("XLS tab1: " + xls.Length + " -> " + string.Join(" | ", xls.Select(Path.GetFileName)));
+Shot("Xuất xong: cạnh PDF có thư mục «Excel khi in» chứa " + xls.Length + " file Excel đã sửa (mỗi PDF một file), mở ra in lại hoặc kiểm tra được.", All<Control>(w).FirstOrDefault(c => c.Name == "LogList") ?? tree, 5, false, SX);
+t1.SaveXls.On = false; Pump();
 var spLog = Splits(true).FirstOrDefault();
 if (spLog != null)
 {

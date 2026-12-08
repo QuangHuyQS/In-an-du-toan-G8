@@ -16,7 +16,10 @@ AppId={{6F3C1B52-8E2A-4D7B-9C41-3A9E5D0F7B18}
 AppName={#AppName}
 AppVersion={#AppVer}
 AppVerName={#AppName} – bản {#VerLabel}
-AppPublisher=RND7
+AppPublisher=Nguyễn Quang Huy
+AppContact=ĐT 0969087360
+AppCopyright=Bản quyền © 2026 Nguyễn Quang Huy – ĐT 0969087360
+LicenseFile=..\LICENSE.txt
 DefaultDirName={autopf}\InAnG8
 DefaultGroupName={#AppName}
 PrivilegesRequired=lowest
@@ -39,6 +42,8 @@ OutputDir=..\dist
 OutputBaseFilename=InAnG8_CaiDat_{#VerLabel}
 VersionInfoVersion={#AppVer}
 VersionInfoDescription=Bộ cài {#AppName} – bản 8
+VersionInfoCopyright=Bản quyền © 2026 Nguyễn Quang Huy
+VersionInfoCompany=Nguyễn Quang Huy
 
 [Languages]
 Name: "vi"; MessagesFile: "compiler:Default.isl"
@@ -90,9 +95,15 @@ WizardUninstalling=Đang gỡ cài đặt
 OnlyOnTheseArchitectures=Phần mềm chỉ chạy trên Windows 64-bit (x64).
 WindowsVersionNotSupported=Phiên bản Windows này không chạy được phần mềm.
 
+WizardLicense=Giấy phép sử dụng
+LicenseLabel=Đọc kỹ trước khi cài.
+LicenseLabel3=Đọc giấy phép dưới đây. Phải đồng ý mới cài được.
+LicenseAccepted=Tôi &đồng ý
+LicenseNotAccepted=Tôi &không đồng ý
+
 [CustomMessages]
 RunApp=Mở {#AppName} ngay
-WatchVideo=Xem video hướng dẫn (4 phút)
+WatchVideo=Xem video hướng dẫn (7 phút)
 VideoLink=Video hướng dẫn In ấn G8
 
 [Files]

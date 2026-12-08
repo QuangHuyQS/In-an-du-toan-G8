@@ -238,6 +238,20 @@
             <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
         </Style>
 
+        <!-- Nút ⧉ / « » trên tiêu đề vùng (P6) -->
+        <Style Selector="Button.zone">
+            <Setter Property="MinWidth" Value="26"/>
+            <Setter Property="MinHeight" Value="22"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+
+        <!-- Ô sửa tên HM đã đổi tên (dời từ Tab1View để vẫn đúng khi vùng tách ra cửa sổ riêng) -->
+        <Style Selector="TextBox.hmRename.renamed">
+            <Setter Property="FontStyle" Value="Italic"/>
+            <Setter Property="Foreground" Value="{DynamicResource RenamedAccentBrush}"/>
+        </Style>
+
         <!-- Tiêu đề cột lưới HM x sheet -->
         <Style Selector="Button.colhdr">
             <Setter Property="Background" Value="{DynamicResource PanelHeaderBrush}"/>
