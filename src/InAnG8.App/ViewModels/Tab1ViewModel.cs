@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using InAnG8.App.Services;
+using InAnG8.Core.Check;
 using InAnG8.Core.Detect;
 using InAnG8.Core.Plan;
 
@@ -28,7 +29,7 @@ public sealed class Tab1ViewModel : VmBase
     /// <summary>File đang chọn trên cây → hiện vùng tùy chọn (1 HM: <see cref="FileEntry.Sheets1"/>; nhiều HM: lưới + thứ tự).</summary>
     public FileEntry? Selected { get => _selected; set { if (Set(ref _selected, value)) { Raise(nameof(HasSelected)); ShowStalePreview(); Names.RefreshHint(); } } }
     /// <summary>Tên trên bản in dùng chung 2 tab.</summary>
-    internal NamesViewModel Names => _main.Names;
+    public NamesViewModel Names => _main.Names;
     public bool HasSelected => _selected != null;
 
     /// <summary>Thư mục lưu PDF ("" = cạnh file gốc).</summary>
@@ -89,15 +90,54 @@ public sealed class Tab1ViewModel : VmBase
         _main.SetStatus($"Đang nhận diện {added.Count} file…");
         foreach (var fe in added)
         {
-            var d = await Task.Run(() => DuToanDetector.Detect(fe.Path));
+            var (d, soat, luc) = await Task.Run(() => DocVaSoat(fe.Path));
             fe.SetDetect(d);
+            fe.SetSoat(soat, luc);
+            LogSoat(fe);
             if (d.Kind == 0) _main.AddLog("Bỏ qua (không phải dự toán G8): " + fe.Name + (d.Error is { Length: > 0 } ? " – " + d.Error : ""));
         }
         Recount();
         Names.Refresh();
         Raise(nameof(CanPreview));
-        int ok = added.Count(f => f.Kind > 0);
-        _main.SetStatus($"Đã nhận diện {added.Count} file: {ok} file dự toán" + (ok < added.Count ? $", {added.Count - ok} file bỏ qua." : "."));
+        int ok = added.Count(f => f.Kind > 0), canXem = added.Count(f => f.HasSoat);
+        _main.SetStatus($"Đã nhận diện {added.Count} file: {ok} file dự toán" + (ok < added.Count ? $", {added.Count - ok} file bỏ qua" : "") + (canXem > 0 ? $", {canXem} file có chỗ cần xem trước khi in." : "."));
+    }
+
+    // ---- INAN-F27: soát trước khi in ----
+    static (DetectResult, List<SoatMuc>, DateTime) DocVaSoat(string path)
+    {
+        DateTime luc = default; DtWorkbook wb;
+        try { luc = File.GetLastWriteTimeUtc(path); wb = DtWorkbook.Open(path); }
+        catch { return (DuToanDetector.Detect(path), new(), luc); }
+        var d = DuToanDetector.Detect(wb);
+        return (d, Soat(wb, d), luc);
+    }
+    /// <summary>Soát hỏng thì coi như không có gì để báo – không được cản việc in.</summary>
+    internal static List<SoatMuc> Soat(DtWorkbook wb, DetectResult d) { try { return Preflight.Run(wb, d); } catch { return new(); } }
+    void LogSoat(FileEntry f)
+    {
+        if (!f.HasSoat) return;
+        _main.AddLog($"⚠ {f.Name}: {f.SoatLines.Count} chỗ cần xem trước khi in");
+        foreach (var x in f.SoatLines) _main.AddLog("      • " + x);
+    }
+
+    /// <summary>Nút «Soát lại»: đọc lại file (đã sửa và LƯU trong Excel).</summary>
+    public async Task RecheckSelectedAsync()
+    {
+        if (_selected is not { Kind: > 0 } f || _exporting) return;
+        if (!await RecheckAsync(f)) { _main.SetStatus("Không đọc lại được file: " + f.Name); return; }
+        LogSoat(f);
+        _main.SetStatus(f.HasSoat ? $"Soát lại {f.Name}: còn {f.SoatLines.Count} chỗ cần xem." : $"Soát lại {f.Name}: không còn chỗ nào cần xem.");
+    }
+    static async Task<bool> RecheckAsync(FileEntry f)
+    {
+        try
+        {
+            var (l, luc) = await Task.Run(() => { var t = File.GetLastWriteTimeUtc(f.Path); return (Soat(DtWorkbook.Open(f.Path), f.Det!), t); });
+            f.SetSoat(l, luc);
+            return true;
+        }
+        catch { return false; }
     }
 
     static bool IsExcel(string p)
@@ -171,6 +211,12 @@ public sealed class Tab1ViewModel : VmBase
         OutFolder = outFolder,
         TenDuAn = f.EffDuAn,
         TenCongTrinh = f.EffCongTrinh,
+        AnDuAn = _main.Names.AnDuAn,
+        AnCongTrinh = _main.Names.AnCongTrinh,
+        TieuDeKL = _main.Names.TieuDeKL,
+        AnSoHM = _main.Names.AnSoHM,
+        CotThemCT = _main.Names.CotThemCT,
+        AnMaHieuCT = _main.Names.AnMaHieuCT,
         HmRename = f.HmRenameList(),
     };
 
@@ -217,7 +263,7 @@ public sealed class Tab1ViewModel : VmBase
         var ct = _cts.Token;
         _main.BeginProgress(list.Count);
         _main.AddLog($"===== Bắt đầu xuất PDF {list.Count} file =====");
-        int ok = 0, bad = 0, done = 0, nXls = 0;
+        int ok = 0, bad = 0, done = 0, nXls = 0, nCat = 0, nXem = 0;
         var popt = SaveXls.ToPrintOptions();
         var sw = System.Diagnostics.Stopwatch.StartNew();
         foreach (var f in list)
@@ -225,6 +271,8 @@ public sealed class Tab1ViewModel : VmBase
             if (ct.IsCancellationRequested) break;
             _main.SetStatusOnly($"Đang xuất {done + 1}/{list.Count}: {f.Name}");
             f.Status = "Đang xuất…";
+            if (File.GetLastWriteTimeUtc(f.Path) != f.SoatLuc) await RecheckAsync(f);   // file đã lưu lại sau lần soát trước
+            if (f.HasSoat) { nXem++; LogSoat(f); }
             var s = SettingsFor(f, outF, preview: false);
             string line;
             try
@@ -235,7 +283,8 @@ public sealed class Tab1ViewModel : VmBase
                 {
                     var r = await _main.Worker.Run(h => h.Print(plan, popt, ct));
                     if (r.Xls is { Count: > 0 }) { nXls += r.Xls.Count; foreach (var x in r.Xls) _main.AddLog("      Excel: " + x); }
-                    if (r.Ok) { ok++; f.Status = "Đã xuất"; line = "OK   " + f.Name + " → " + string.Join(", ", r.Pdfs.Select(Path.GetFileName)); }
+                    bool cat = r.Warnings.Any(w => w.StartsWith(HostLog.ClipPrefix)); if (cat) nCat++;
+                    if (r.Ok) { ok++; f.Status = cat ? "Đã xuất – còn chữ bị cắt" : "Đã xuất"; line = "OK   " + f.Name + " → " + string.Join(", ", r.Pdfs.Select(Path.GetFileName)); }
                     else { bad++; f.Status = r.UserMessage == "Đã hủy." ? "Đã dừng" : "Lỗi xuất"; line = "LỖI  " + f.Name + " → " + r.UserMessage; }
                     foreach (var w in r.Warnings) _main.AddLog("      " + (w.StartsWith(HostLog.HashPrefix) ? "### " + w[HostLog.HashPrefix.Length..] : w));
                 }
@@ -247,6 +296,8 @@ public sealed class Tab1ViewModel : VmBase
         }
         bool stopped = ct.IsCancellationRequested;
         var sum = (stopped ? "Đã dừng. " : "Hoàn tất. ") + ok + " file thành công" + (bad > 0 ? ", " + bad + " file lỗi (xem nhật ký)" : "")
+                  + (nCat > 0 ? $", {nCat} file còn chữ bị cắt (xem nhật ký)" : "")
+                  + (nXem > 0 ? $", {nXem} file có chỗ cần xem (xem nhật ký)" : "")
                   + (nXls > 0 ? $", lưu {nXls} file Excel đã sửa" : "")
                   + $" – {sw.Elapsed.TotalSeconds:0} s.";
         _main.AddLog("===== " + sum);

@@ -14,6 +14,9 @@ namespace InAnG8.Core.Detect;
 public sealed record DetectResult(int Kind, IReadOnlyList<string> HangMuc, bool[] Ex1, bool[] Ex2,
                                   string DuAn, string CongTrinh, string? Error)
 {
+    /// <summary>INAN-F28: tên các cột chèn thêm sau cột Khối lượng ở sheet Công trình (rỗng = file mẫu thường).</summary>
+    public IReadOnlyList<string> CotThem { get; init; } = Array.Empty<string>();
+
     /// <summary>Số hạng mục như cột 2 của APP_Detect: 0 với file 1 HM (kể cả khi có tên HM), ≥ 2 với file nhiều HM.</summary>
     public int NHm => Kind == 2 ? HangMuc.Count : 0;
 
@@ -76,6 +79,10 @@ public static class DuToanDetector
         int kind = nF == 0 ? 0 : nHm >= 2 ? 2 : 1;
         var duAn = wb.ReadLabelText(1).Replace("\t", " ").Replace("\n", " ");
         var congTr = wb.ReadLabelText(2).Replace("\t", " ").Replace("\n", " ");
-        return new DetectResult(kind, names, ex1, ex2, duAn, congTr, null);
+        var ct = kind == 0 ? null : kind == 2 ? wb.FindSheet2(4) : wb.FindSheet1(4);
+        return new DetectResult(kind, names, ex1, ex2, duAn, congTr, null)
+        {
+            CotThem = ct == null ? Array.Empty<string>() : Plan.CtCot.Them(ct).Select(x => x.Ten).ToList(),
+        };
     }
 }

@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="NPOI" Version="2.7.6" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
     <PackageReference Include="SixLabors.ImageSharp" Version="2.1.13" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
     <PackageReference Include="System.Security.Cryptography.Xml" Version="11.0.0" />

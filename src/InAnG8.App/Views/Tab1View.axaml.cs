@@ -21,6 +21,11 @@ public partial class Tab1View : UserControl
     public static readonly FuncValueConverter<bool, double> RowOpacityConverter =
         new(on => on ? 1.0 : 0.5);
 
+    async void OnRecheckClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (DataContext is Tab1ViewModel vm) await vm.RecheckSelectedAsync();
+    }
+
     Tab1ViewModel? _subscribedVm;
     bool _syncingTree;
 

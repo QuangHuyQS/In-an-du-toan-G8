@@ -157,7 +157,7 @@ internal sealed class OpRunner(dynamic app, dynamic wb, List<string> warn)
     }
 
     /// <summary>Xếp các sheet in liền nhau đúng thứ tự, chọn nhóm, xuất 1 PDF (ExportSheetGroupToPdf2 / AlignAndExportOneWorkbook).</summary>
-    public void Export(List<string> sheets, string pdf, bool moveToFront)
+    public void Export(List<string> sheets, string pdf, bool moveToFront, ICollection<string>? onlyOrphans = null)
     {
         if (moveToFront)
         {   // MoveTabsInOrderWbk: ws(ol(pos)).Move Before:=wbk.Sheets(pos)
@@ -168,7 +168,7 @@ internal sealed class OpRunner(dynamic app, dynamic wb, List<string> warn)
             for (int i = 1; i < sheets.Count; i++) Ws(sheets[i]).Move(After: Ws(sheets[i - 1]));
         wb.Activate();
         if (Environment.GetEnvironmentVariable("INAN_TRANGLE") != "0")
-            foreach (var n in sheets)
+            foreach (var n in onlyOrphans ?? sheets)
                 try { FixOrphans(Ws(n), n); } catch (Exception e) { warn.Add($"TRANG LE [{n}] loi {e.Message}"); }
         if (File.Exists(pdf)) File.Delete(pdf);
         Directory.CreateDirectory(Path.GetDirectoryName(pdf)!);
@@ -277,13 +277,107 @@ internal sealed class OpRunner(dynamic app, dynamic wb, List<string> warn)
             Restore(); warn.Add($"TRANG LE [{name}] trang cuoi {n} dong, khong ngat som duoc"); return;
         }
         dynamic hb = ws.HPageBreaks.Add(ws.Rows[bRow]);
+        _orphanBreak[name] = bRow;
         var (P2, _, n2, _, _) = Pages();
         if (P2 != P)
         {
+            _orphanBreak.Remove(name);
             try { hb.Delete(); } catch { }
             Restore(); warn.Add($"TRANG LE [{name}] trang cuoi {n} dong, ngat som lam them trang -> bo"); return;
         }
         warn.Add($"TRANG LE [{name}] trang cuoi {n} dong -> ngat trang som tu dong {bRow} (ti le {s0}%), trang cuoi con {n2} dong");
+    }
+
+    // ---------------- Chống mất chữ (INAN-F24) ----------------
+    // AutoFit của Excel đo chữ theo màn hình; khi in chữ rộng hơn nên có ô xuống thêm 1 dòng và bị cắt.
+    // Xuất xong soát PDF (PdfClipAudit) → giãn đúng dòng có ô bị cắt → xuất lại (tối đa 3 lần). Không giãn dòng khác để giữ bố cục.
+    readonly Dictionary<string, int> _orphanBreak = new();
+
+    public void ExportNoClip(List<string> sheets, string pdf, bool moveToFront, CancellationToken ct)
+    {
+        bool on = Environment.GetEnvironmentVariable("INAN_GIANDONG") != "0";
+        // FixOrphans có thể đổi tỉ lệ in / thêm ngắt trang → nhớ để trả lại trước khi dàn lại sheet có dòng vừa giãn
+        var ps0 = new Dictionary<string, (object Z, object W, object T)>();
+        if (on)
+            foreach (var n in sheets)
+                try { dynamic ps = Ws(n).PageSetup; ps0[n] = (ps.Zoom, ps.FitToPagesWide, ps.FitToPagesTall); } catch { }
+        Export(sheets, pdf, moveToFront);
+        if (!on) return;
+        List<ClippedCell> clipped;
+        try { clipped = PdfClipAudit.Scan(pdf); }
+        catch (Exception e) { warn.Add("Không soát được chữ bị cắt trong " + Path.GetFileName(pdf) + ": " + e.Message); return; }
+        for (int lan = 0; lan < 3 && clipped.Count > 0; lan++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var touched = GrowClipped(sheets, clipped);
+            if (touched.Count == 0) break;
+            foreach (var n in touched)
+            {
+                dynamic ws = Ws(n);
+                if (_orphanBreak.Remove(n, out int br))
+                    foreach (dynamic b in ws.HPageBreaks)
+                        if ((int)b.Location.Row == br) { try { b.Delete(); } catch { } break; }
+                if (!ps0.TryGetValue(n, out var p)) continue;
+                dynamic ps = ws.PageSetup;
+                if (p.Z is bool) { ps.Zoom = false; ps.FitToPagesWide = p.W; ps.FitToPagesTall = p.T; } else ps.Zoom = p.Z;
+            }
+            Export(sheets, pdf, moveToFront, touched);
+            clipped = PdfClipAudit.Scan(pdf);
+        }
+        if (HostLog.ClipWarning(pdf, clipped) is { } w) warn.Add(w);
+    }
+
+    /// <summary>Tìm ô Excel ứng với từng ô bị cắt trên PDF (cùng chữ, cùng tỉ lệ khung) rồi giãn dòng cho đủ. Trả các sheet đã giãn.</summary>
+    List<string> GrowClipped(List<string> sheets, List<ClippedCell> clipped)
+    {
+        var want = clipped.GroupBy(c => PdfClipAudit.Key(c.Text)).Where(g => g.Key.Length > 0).ToDictionary(g => g.Key, g => g.ToList());
+        var touched = new List<string>();
+        foreach (var name in sheets)
+        {
+            dynamic ws = Ws(name);
+            string pa = ws.PageSetup.PrintArea;
+            dynamic rg = string.IsNullOrEmpty(pa) ? ws.UsedRange : ws.Range[pa];
+            var add = new SortedDictionary<int, double>();   // dòng → chiều cao cần thêm
+            foreach (dynamic ar in rg.Areas)
+            {
+                int r0 = ar.Row, c0 = ar.Column;
+                object v = ar.Value2;
+                if (v is not object[,] a) { a = (object[,])Array.CreateInstance(typeof(object), new[] { 1, 1 }, new[] { 1, 1 }); a[1, 1] = v; }
+                for (int i = a.GetLowerBound(0); i <= a.GetUpperBound(0); i++)
+                    for (int j = a.GetLowerBound(1); j <= a.GetUpperBound(1); j++)
+                    {
+                        if (a[i, j] is not string s || s.Length == 0) continue;
+                        var key = PdfClipAudit.Key(s);
+                        // dòng chữ nằm hẳn ngoài ô có thể không được ghi vào PDF → chấp nhận chữ PDF là một phần của ô
+                        var hit = want.TryGetValue(key, out var l) ? l
+                            : want.Where(x => x.Key.Length >= 8 && key.Contains(x.Key)).SelectMany(x => x.Value).ToList();
+                        if (hit.Count == 0) continue;
+                        int r = r0 + i - 1, c = c0 + j - 1;
+                        dynamic cell = ws.Cells[r, c];
+                        dynamic box = (bool)cell.MergeCells ? cell.MergeArea : cell;
+                        double h = box.Height, w = box.Width;
+                        if (h <= 0 || w <= 0) continue;   // dòng / cột ẩn
+                        foreach (var k in hit)
+                        {
+                            // khung chữ trên PDF nhỏ hơn ô ~1 điểm mỗi chiều; ô không xuống dòng thì khung có thể tràn sang ô bên → tỉ lệ lấy theo cao
+                            const double Vien = 0.96;
+                            bool wrap = (object)cell.WrapText is true;
+                            double sh = wrap ? (k.W + Vien) / w : (k.H + Vien) / h;
+                            if (sh is < 0.08 or > 1.3) continue;
+                            if (Math.Abs(k.H + Vien - sh * h) > 2) continue;   // chữ giống nhưng khung khác → ô khác
+                            int last = (int)box.Row + (int)box.Rows.Count - 1;
+                            while (last > (int)box.Row && (bool)ws.Rows[last].Hidden) last--;
+                            double them = (k.NeedH + Vien) / sh - h + 0.5;
+                            if (them > 0 && (!add.TryGetValue(last, out var cu) || them > cu)) add[last] = them;
+                        }
+                    }
+            }
+            if (add.Count == 0) continue;
+            foreach (var (r, t) in add) ws.Rows[r].RowHeight = Math.Min(409, (double)ws.Rows[r].RowHeight + t);
+            touched.Add(name);
+            warn.Add($"Chống mất chữ [{name}]: giãn dòng " + string.Join(", ", add.Keys));
+        }
+        return touched;
     }
 
     // ---------------- PageSetup (ApplySettingsToWorksheet / ApplyPageSetup2) ----------------

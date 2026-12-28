@@ -161,6 +161,31 @@ public sealed class LibreHost : IPrintHost
     // ---------------- in ----------------
     public HostResult Print(PrintPlan plan, PrintOptions? opt = null, CancellationToken ct = default)
     {
+        // INAN-F24: in → soát PDF → còn ô bị cắt thì in lại, báo script giãn đúng các dòng đó (tối đa 2 lần nữa)
+        var sw = Stopwatch.StartNew();
+        var grow = new JsonArray();
+        bool on = Environment.GetEnvironmentVariable("INAN_GIANDONG") != "0";
+        for (int lan = 0; ; lan++)
+        {
+            var r = PrintOnce(plan, opt, ct, grow);
+            if (!r.Ok || !on) return r;
+            var warn = new List<string>(r.Warnings);
+            var clipped = new List<(string Pdf, List<ClippedCell> Cells)>();
+            foreach (var p in r.Pdfs)
+                try { var c = PdfClipAudit.Scan(p); if (c.Count > 0) clipped.Add((p, c)); }
+                catch (Exception e) { warn.Add("Không soát được chữ bị cắt trong " + Path.GetFileName(p) + ": " + e.Message); }
+            if (clipped.Count == 0 || lan == 2)
+            {
+                foreach (var (p, c) in clipped) warn.Add(HostLog.ClipWarning(p, c)!);
+                return r with { Warnings = warn, Elapsed = sw.Elapsed };
+            }
+            foreach (var c in clipped.SelectMany(x => x.Cells))
+                grow.Add(new JsonObject { ["key"] = PdfClipAudit.Key(c.Text), ["w"] = c.W, ["h"] = c.H, ["need"] = c.NeedH });
+        }
+    }
+
+    HostResult PrintOnce(PrintPlan plan, PrintOptions? opt, CancellationToken ct, JsonArray grow)
+    {
         var sw = Stopwatch.StartNew();
         var warn = new List<string>();
         try
@@ -172,6 +197,7 @@ public sealed class LibreHost : IPrintHost
             var resPath = Path.Combine(work, "ket_qua.json");
             var node = JsonNode.Parse(plan.ToJson())!.AsObject();
             var (cw, rh) = XlsGeometry(plan.Source);
+            node["growCells"] = grow.DeepClone();
             node["xlsColWidths"] = cw; node["xlsRowHeights"] = rh;
             if (opt?.SaveXls == true && node["pdfs"] is JsonArray jobs)
                 for (int i = 0; i < jobs.Count && i < plan.Pdfs.Count; i++)

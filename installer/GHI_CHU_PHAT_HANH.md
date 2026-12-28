@@ -9,13 +9,22 @@ Bản viết lại hoàn toàn của In ấn G8 7.1: app riêng, không cần m�
 
 Gỡ: Settings → Apps → «In ấn dự toán G8 – bản 8».
 
+### Có gì mới trong 8.26.1228 (so với 8.26.1208)
+- **In khối lượng phân khai**: sheet Công trình có chèn thêm cột (vd khối lượng phân khai, khối lượng còn lại) thì app tự nhận và in kèm; có ô «Chỉ in bảng này» và «Ẩn cột Mã hiệu công tác».
+- **Không mất chữ**: sau khi in, app soát từng ô trên PDF, ô nào bị cắt chữ thì giãn dòng và in lại.
+- **Soát trước khi in**: báo tên dự án trống, ô lỗi `#REF!`, tổng cộng lệch, số thứ tự nhảy / trùng (chỉ báo, không chặn in).
+- **Bảng khối lượng**: sheet Công trình ghi «BẢNG KHỐI LƯỢNG…» thay «BẢNG DỰ TOÁN…», ẩn con số ở dòng hạng mục (tắt được).
+- **Ẩn dòng** Tên dự án / Tên công trình khi in.
+- Hai ô tên dự án / công trình chung luôn trống khi mở app, không tự điền tên cũ.
+- Video hướng dẫn trong bộ cài chưa có các phần mới này.
+
 ### Có gì mới so với 7.1
 - Chạy được với **Microsoft Excel hoặc LibreOffice** (miễn phí). Máy không có Excel vẫn in được.
 - **Xem trước** từng trang ngay trong app, thấy mép giấy, chọn khổ **A4 / A3**.
 - Hai cách in như 7.1: theo file dự toán (nhiều file một lúc) và theo file tổng.
 - Các khung kéo giãn được và nhớ bố cục, màn chào + phím tắt, nhật ký chạy, nút Dừng, báo lỗi rõ ràng.
 - **Chống trang lẻ**: trang cuối của sheet chỉ 1–2 dòng thì tự co tỉ lệ in (không quá 10 %); 3–5 dòng thì ngắt trang sớm cho trang cuối đủ 6 dòng.
-- **Tên trên bản in** (như 7.1): thanh trên cùng đổi tên Dự án / Công trình cho mọi file (cả tab file tổng), nút «Lệch tên» mở bảng các file ghi tên khác nhau; tab 1 ghi đè tên riêng từng file và đổi tên hạng mục ngay trên lưới. Chỉ đổi trên PDF, file gốc không đổi. Lần đầu chạy lấy tên chung đã lưu ở bản 7.1.
+- **Tên trên bản in** (như 7.1): thanh trên cùng đổi tên Dự án / Công trình cho mọi file (cả tab file tổng), nút «Lệch tên» mở bảng các file ghi tên khác nhau; tab 1 ghi đè tên riêng từng file và đổi tên hạng mục ngay trên lưới. Chỉ đổi trên PDF, file gốc không đổi.
 - Số hiện trong app và trên bản in luôn dạng Việt: dấu chấm chia nghìn, dấu phẩy thập phân (kể cả máy để dấu kiểu Mỹ).
 - **Tách vùng ra cửa sổ riêng** (nút ⧉, như 7.1): vùng thao tác hoặc xem trước thành cửa sổ riêng, kéo to, đưa sang màn hình 2; nút « » / F6 F7 F8 thu gọn vùng, F9 tách xem trước; app nhớ vùng nào đang tách.
 - **Lưu file Excel đã sửa khi in**: mỗi PDF kèm một bản Excel đúng như lúc in (đã đổi tên, đã dàn trang), chọn được nơi lưu; file gốc không đổi.

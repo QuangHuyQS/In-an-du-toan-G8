@@ -39,13 +39,15 @@ public sealed class NameGroup
 /// «Tên trên bản in» dùng chung 2 tab (FR-027, như mục D HOP_DONG_UI 7.1): tên dự án / công trình chung cho mọi file
 /// và tab file tổng ("" = giữ tên trong từng file); bảng tên gốc lệch giữa các file. Ghi đè riêng từng file và đổi tên
 /// hạng mục nằm ở <see cref="FileEntry"/> / <see cref="HmEntry"/>. Chỉ đổi trên bản in, không sửa file gốc.
-/// Lưu ở <c>%APPDATA%\InAnG8\ten_tren_ban_in.txt</c>; lần đầu (chưa có tệp) lấy từ <c>caidat.txt</c> của 7.1 (FR-024).
+/// INAN-F29: mỗi lần mở app hai tên luôn TRỐNG – không lấy tên từ 7.1, không nhớ tên lần trước (tránh in nhầm tên dự án cũ).
+/// Chỉ các ô tick được lưu ở <c>%APPDATA%\InAnG8\ten_tren_ban_in.txt</c>.
 /// </summary>
 public sealed class NamesViewModel : VmBase
 {
     readonly MainViewModel _main;
     readonly string _path;
     string _duAn = "", _congTrinh = "";
+    bool _anDuAn, _anCongTrinh, _tieuDeKL = true, _anSoHM = true;
     bool _loading;
 
     internal NamesViewModel(MainViewModel main, string? appDataDir = null)
@@ -56,37 +58,68 @@ public sealed class NamesViewModel : VmBase
         _loading = true;
         try
         {
-            var src = File.Exists(_path) ? _path : Path.Combine(dir, "caidat.txt");
-            if (File.Exists(src))
+            if (File.Exists(_path))
             {
-                foreach (var l in File.ReadAllLines(src, Encoding.UTF8))
+                foreach (var l in File.ReadAllLines(_path, Encoding.UTF8))
                 {
                     int i = l.IndexOf('='); if (i < 0) continue;
                     var k = l[..i].Trim().TrimStart('﻿'); var v = l[(i + 1)..].Trim();
-                    if (k == "ten_duan") DuAn = v;
-                    else if (k == "ten_congtrinh") CongTrinh = v;
+                    if (k == "an_duan") AnDuAn = v == "1";
+                    else if (k == "an_congtrinh") AnCongTrinh = v == "1";
+                    else if (k == "tieu_de_kl") TieuDeKL = v != "0";
+                    else if (k == "an_so_hm") AnSoHM = v != "0";
+                    else if (k == "cot_them_ct") CotThemCT = v != "0";
+                    else if (k == "an_ma_hieu_ct") AnMaHieuCT = v == "1";
                 }
-                if (src != _path && (DuAn.Length > 0 || CongTrinh.Length > 0)) FromV71 = true;
             }
         }
         catch { }
         _loading = false;
     }
 
-    /// <summary>Tên lấy từ cài đặt của 7.1 ở lần chạy đầu (để View có thể nhắc người dùng).</summary>
-    public bool FromV71 { get; }
-
-    /// <summary>Tên dự án chung ("" = giữ tên trong từng file). Đổi → mọi bản xem trước cũ hết hiệu lực, lưu cài đặt.</summary>
+    /// <summary>Tên dự án chung ("" = giữ tên trong từng file). Đổi → mọi bản xem trước cũ hết hiệu lực; không lưu sang lần mở sau.</summary>
     public string DuAn { get => _duAn; set { if (Set(ref _duAn, Clean(value))) Changed(); } }
     /// <summary>Tên công trình chung ("" = giữ tên trong từng file).</summary>
     public string CongTrinh { get => _congTrinh; set { if (Set(ref _congTrinh, Clean(value))) Changed(); } }
     public bool HasGlobal => _duAn.Trim().Length > 0 || _congTrinh.Trim().Length > 0;
 
+    /// <summary>INAN-F23 (mới, 7.1 không có): ẩn dòng «Tên dự án:» / «Dự án:» trên mọi sheet in, cả 2 tab.</summary>
+    public bool AnDuAn { get => _anDuAn; set { if (Set(ref _anDuAn, value)) Changed(); } }
+    /// <summary>INAN-F23: ẩn dòng «Tên công trình:» / «Công trình:» trên mọi sheet in, cả 2 tab.</summary>
+    public bool AnCongTrinh { get => _anCongTrinh; set { if (Set(ref _anCongTrinh, value)) Changed(); } }
+    /// <summary>INAN-F25: sheet Công trình in tiêu đề «BẢNG KHỐI LƯỢNG…» thay «BẢNG DỰ TOÁN…» (cả 2 tab, mặc định bật).</summary>
+    public bool TieuDeKL { get => _tieuDeKL; set { if (Set(ref _tieuDeKL, value)) Changed(); } }
+    /// <summary>INAN-F25: sheet Công trình không in con số ở dòng HM (cả 2 tab, mặc định bật).</summary>
+    public bool AnSoHM { get => _anSoHM; set { if (Set(ref _anSoHM, value)) Changed(); } }
+    /// <summary>INAN-F28: sheet Công trình in cả các cột chèn thêm sau cột Khối lượng (cả 2 tab, mặc định bật; file mẫu thường không có cột nào).</summary>
+    public bool CotThemCT { get => _cotThemCT; set { if (Set(ref _cotThemCT, value)) Changed(); } }
+    bool _cotThemCT = true;
+    /// <summary>INAN-F28: sheet Công trình không in cột «Mã hiệu công tác» (cả 2 tab, mặc định tắt).</summary>
+    public bool AnMaHieuCT { get => _anMaHieuCT; set { if (Set(ref _anMaHieuCT, value)) Changed(); } }
+    bool _anMaHieuCT;
+    public bool HasAn => _anDuAn || _anCongTrinh;
+    /// <summary>Nhãn nhỏ cạnh tiêu đề (thấy cả khi thu gọn thanh): «Ẩn dòng dự án» / «… công trình» / «… dự án + công trình».</summary>
+    public string AnText => _anDuAn && _anCongTrinh ? "Ẩn dòng dự án + công trình"
+        : _anDuAn ? "Ẩn dòng dự án" : _anCongTrinh ? "Ẩn dòng công trình" : "";
+
+    /// <summary>Tên dự án sẽ in trùng tên công trình (theo ô chung, trống thì theo file đang chọn) và chưa ẩn dòng nào.</summary>
+    public bool TrungTen
+    {
+        get
+        {
+            if (HasAn) return false;
+            var a = _duAn.Trim().Length > 0 ? _duAn.Trim() : CurrentOriginal(1);
+            var b = _congTrinh.Trim().Length > 0 ? _congTrinh.Trim() : CurrentOriginal(2);
+            return a.Length > 1 && string.Equals(a, b, StringComparison.CurrentCultureIgnoreCase);
+        }
+    }
+
     /// <summary>Chữ mờ trong ô Dự án khi trống: "Đang in theo file: …" (file đang chọn) hoặc "Để trống = giữ tên trong từng file".</summary>
     public string DuAnHint => Hint(CurrentOriginal(1));
     public string CongTrinhHint => Hint(CurrentOriginal(2));
     /// <summary>Dòng nhắc dưới thanh tên.</summary>
-    public string NoteText => "Chỉ đổi tên trên bản in (PDF), không sửa file gốc. Để trống = giữ tên trong từng file.";
+    public string NoteText => (TrungTen ? "Tên dự án trùng tên công trình – có thể tick «Ẩn dòng» một trong hai. " : "")
+        + "Chỉ đổi tên / ẩn dòng trên bản in (PDF), không sửa file gốc. Để trống = giữ tên trong từng file.";
 
     static string Hint(string goc) => goc.Length > 0 ? "Đang in theo file: " + goc : "Để trống = giữ tên trong từng file";
     static string Clean(string? s) => (s ?? "").Replace('\r', ' ').Replace('\n', ' ');
@@ -139,6 +172,7 @@ public sealed class NamesViewModel : VmBase
     internal void RefreshHint()
     {
         Raise(nameof(DuAnHint)); Raise(nameof(CongTrinhHint)); Raise(nameof(CanTakeFromSelected));
+        Raise(nameof(TrungTen)); Raise(nameof(NoteText));
     }
 
     internal void UseForAll(NameGroup g)
@@ -163,7 +197,8 @@ public sealed class NamesViewModel : VmBase
 
     void Changed()
     {
-        Raise(nameof(HasGlobal));
+        Raise(nameof(HasGlobal)); Raise(nameof(HasAn)); Raise(nameof(AnText));
+        Raise(nameof(TrungTen)); Raise(nameof(NoteText));
         if (_loading) return;
         _main.Tab1.NamesChanged(null);
         _main.Tab2.NamesChanged();
@@ -175,7 +210,12 @@ public sealed class NamesViewModel : VmBase
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            File.WriteAllLines(_path, new[] { "ten_duan=" + _duAn.Trim(), "ten_congtrinh=" + _congTrinh.Trim() }, new UTF8Encoding(false));
+            File.WriteAllLines(_path, new[]
+            {
+                "an_duan=" + (_anDuAn ? "1" : "0"), "an_congtrinh=" + (_anCongTrinh ? "1" : "0"),
+                "tieu_de_kl=" + (_tieuDeKL ? "1" : "0"), "an_so_hm=" + (_anSoHM ? "1" : "0"),
+                "cot_them_ct=" + (_cotThemCT ? "1" : "0"), "an_ma_hieu_ct=" + (_anMaHieuCT ? "1" : "0"),
+            }, new UTF8Encoding(false));
         }
         catch { }
     }

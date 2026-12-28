@@ -165,6 +165,7 @@ internal sealed class NHmPlanner
         _m.Emit(new ScreenUpdating { Sheet = first, On = true, From = "ProcessWorkbookNHM" });
         if (!_s.ShowZeros) Proc71.TongSetDisplayZeros(_m, false);
         Proc71.TongHideBangChu(_m, _s.KeepBangChu);
+        Proc71.TongHideNames(_m, _s.AnDuAn, _s.AnCongTrinh);
 
         for (int k = 1; k <= N; k++) _ws[k] = _m.Dt.FindSheet2(k);
         _m.SyncVisibility("Find2Sheet");
@@ -237,6 +238,7 @@ internal sealed class NHmPlanner
                     Proc71.ApplyHmRenameSheet(_m, target, HmName(hm), nn, pa);
                     Proc71.ApplyHmRenameSheet(_m, target, Proc71.CtHmAlias(_m, hm), nn, pa);
                 }
+                if (idx == 4) Proc71.CtBangKhoiLuong(_m, target, _s.TieuDeKL, _s.AnSoHM);
                 exp.Add(nm);
             }
             if (exp.Count == 0) continue;
@@ -286,6 +288,7 @@ internal sealed class NHmPlanner
         {
             var ws = _m.Sheets.First(s => s.SheetName == nm);
             Proc71.TongHideBangChuWs(_m, ws, _s.KeepBangChu);
+            Proc71.TongHideNamesWs(_m, ws, _s.AnDuAn, _s.AnCongTrinh);
             Proc71.UHReapply(_m, uh, ws);
         }
     }
@@ -335,11 +338,7 @@ internal sealed class NHmPlanner
             case 1: _m.SetColsHidden(ws, 5, 7, true, f); break;                  // E:G
             case 2: _m.SetColsHidden(ws, 12, 12, !_s.TongCot, f); break;         // L
             case 4:                                                               // hiện A, E, F:L, O:P (ẩn A:AM rồi mở lại)
-                _m.SetColsHidden(ws, 1, 39, true, f);
-                _m.SetColsHidden(ws, 1, 1, false, f);
-                _m.SetColsHidden(ws, 5, 5, false, f);
-                _m.SetColsHidden(ws, 6, 12, false, f);
-                _m.SetColsHidden(ws, 15, 16, false, f);
+                CtCot.AnHien(_m, ws, _s, f);
                 break;
             case 5:
                 _m.SetColsHidden(ws, 5, 5, true, f);                              // E
@@ -395,7 +394,7 @@ internal sealed class NHmPlanner
             switch (idx)
             {
                 case 2: Proc71.RefreshTwoRowHeaderMerge(_m, ws, titleRow, titleRow2, 1, 12, new[] { 6, 8, 9, 11 }); break;
-                case 4: Proc71.RefreshTwoRowHeaderMerge(_m, ws, titleRow, titleRow2, 1, 16, new[] { 9, 11 }); break;
+                case 4: CtCot.GopTieuDe(_m, ws, titleRow, titleRow2); break;
                 case 6: Proc71.RefreshTwoRowHeaderMerge(_m, ws, titleRow, titleRow2, 1, 10, new[] { 7, 8 }); break;
             }
 
@@ -404,7 +403,7 @@ internal sealed class NHmPlanner
             1 => Vba71.ColL(Vba71.THKPLayout(ws, paTop, paBottom).LastCol),
             2 => _s.TongCot ? "L" : "K",
             3 => "H",
-            4 => "P",
+            4 => Vba71.ColL(CtCot.CotCuoi(ws, _s)),
             5 => "K",
             6 => "J",
             _ => "H",

@@ -39,7 +39,7 @@ public static class StatusConverters
         if (s.Length >= 9 && s[2] == ':' && s[5] == ':' && s[8] == ' ')
         {
             var body = s[9..];
-            if (body.StartsWith("✓") || body.StartsWith("!") || body.StartsWith("✗")) return s;
+            if (body.StartsWith("✓") || body.StartsWith("!") || body.StartsWith("✗") || body.StartsWith("⚠")) return s;
             return s[..9] + sym + body;
         }
         return s;
@@ -58,6 +58,7 @@ public static class StatusConverters
             s.Contains("Không có", StringComparison.OrdinalIgnoreCase) ||
             s.Contains("bỏ qua", StringComparison.OrdinalIgnoreCase) ||
             s.Contains("Cảnh báo", StringComparison.OrdinalIgnoreCase) ||
+            s.StartsWith("Cần xem", StringComparison.OrdinalIgnoreCase) ||
             s.Contains("chưa có", StringComparison.OrdinalIgnoreCase))
             return "warn";
 

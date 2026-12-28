@@ -27,6 +27,9 @@ public sealed class TongBookCache
         return null;
     }
 
+    /// <summary>Sổ này đã mở (hoặc đã thử mở) trong lần chạy.</summary>
+    public bool Has(string path) => _d.ContainsKey(path.ToLowerInvariant());
+
     /// <summary>Mở (hoặc lấy lại) sổ <paramref name="path"/>; null = không mở được.</summary>
     public TongBook? Get(string path)
     {

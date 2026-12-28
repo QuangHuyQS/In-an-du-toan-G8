@@ -20,6 +20,15 @@ public sealed record TongPrintSettings
     public bool TongCot { get; init; }
     public string TenDuAn { get; init; } = "";
     public string TenCongTrinh { get; init; } = "";
+    /// <summary>INAN-F23: ẩn dòng tên dự án / công trình.</summary>
+    public bool AnDuAn { get; init; }
+    public bool AnCongTrinh { get; init; }
+    /// <summary>INAN-F25: tiêu đề "BẢNG KHỐI LƯỢNG…" / ẩn số dòng HM ở sheet Công trình.</summary>
+    public bool TieuDeKL { get; init; }
+    public bool AnSoHM { get; init; }
+    /// <summary>INAN-F28: như <see cref="PlanSettings.CotThemCT"/> / <see cref="PlanSettings.AnMaHieuCT"/>.</summary>
+    public bool CotThemCT { get; init; }
+    public bool AnMaHieuCT { get; init; }
     public bool ShowZeros { get; init; }
     public bool KeepBangChu { get; init; }
     public bool NoUpper { get; init; }
@@ -32,7 +41,7 @@ public sealed record TongPrintSettings
     /// <summary>Tham số chung cho planner 1 HM / nhiều HM (sheet chọn riêng do TongPrinter tính).</summary>
     public PlanSettings ToPlanSettings() => new()
     {
-        Sel1 = Sel1, SelN = SelN, TongCot = TongCot, TenDuAn = TenDuAn, TenCongTrinh = TenCongTrinh,
+        CotThemCT = CotThemCT, AnMaHieuCT = AnMaHieuCT, Sel1 = Sel1, SelN = SelN, TongCot = TongCot, TenDuAn = TenDuAn, TenCongTrinh = TenCongTrinh, AnDuAn = AnDuAn, AnCongTrinh = AnCongTrinh, TieuDeKL = TieuDeKL, AnSoHM = AnSoHM,
         ShowZeros = ShowZeros, KeepBangChu = KeepBangChu, NoUpper = NoUpper, GtShowMaSo = GtShowMaSo, Paper = Paper,
     };
 }
@@ -254,6 +263,7 @@ public static class TongPrinter
         if (!s.NoUpper) Proc71.TongUpperTHKP(m);
         if (!s.ShowZeros) Proc71.TongSetDisplayZeros(m, false);
         Proc71.TongHideBangChu(m, s.KeepBangChu);
+        Proc71.TongHideNames(m, s.AnDuAn, s.AnCongTrinh);
         // ResetOriOrd: hướng / thứ tự riêng của file trước không lan sang (mảng tạo mới cho từng file)
 
         var pdfs = new List<PdfJob>();

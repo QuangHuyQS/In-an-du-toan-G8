@@ -29,6 +29,13 @@
                 <Setter Property="Foreground" Value="{DynamicResource WarningBannerTextBrush}"/>
                 <Setter Property="Opacity" Value="0.9"/>
             </Style>
+            <Style Selector="TextBlock#NoteLine">
+                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            </Style>
+            <Style Selector="TextBlock#NoteLine.trung">
+                <Setter Property="Foreground" Value="{DynamicResource WarningBannerTextBrush}"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+            </Style>
         </Border.Styles>
 
         <StackPanel Spacing="4">
@@ -66,6 +73,19 @@
                                        Foreground="{DynamicResource RenamedAccentBrush}"
                                        FontWeight="SemiBold"/>
                         </Border>
+                        <Border x:Name="AnPill"
+                                IsVisible="{Binding HasAn}"
+                                Background="{DynamicResource PillBgBrush}"
+                                BorderBrush="{DynamicResource PillBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Padding="6,1"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="{Binding AnText}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource RenamedAccentBrush}"
+                                       FontWeight="SemiBold"/>
+                        </Border>
                     </StackPanel>
                 </Button>
 
@@ -73,7 +93,7 @@
                 <Grid x:Name="InputsGrid"
                       Grid.Row="0"
                       Grid.Column="1"
-                      ColumnDefinitions="Auto,*,Auto,*"
+                      ColumnDefinitions="Auto,*,Auto,Auto,*,Auto"
                       ColumnSpacing="8"
                       Margin="10,0,10,0"
                       VerticalAlignment="Center">
@@ -95,14 +115,20 @@
                             </MultiBinding>
                         </ToolTip.Tip>
                     </TextBox>
+                    <CheckBox x:Name="AnDuAnBox"
+                              Grid.Column="2"
+                              Content="Ẩn dòng"
+                              IsChecked="{Binding AnDuAn, Mode=TwoWay}"
+                              VerticalAlignment="Center"
+                              ToolTip.Tip="Ẩn dòng «Tên dự án:» / «Dự án:» trên mọi sheet khi in (cả 2 tab). Không sửa file gốc."/>
 
-                    <TextBlock Grid.Column="2"
+                    <TextBlock Grid.Column="3"
                                Text="Công trình:"
                                FontWeight="SemiBold"
                                Margin="4,0,0,0"
                                VerticalAlignment="Center"/>
                     <TextBox x:Name="NameCongTrinhBox"
-                             Grid.Column="3"
+                             Grid.Column="4"
                              Text="{Binding CongTrinh, Mode=TwoWay}"
                              Watermark="{Binding CongTrinhHint}"
                              TextWrapping="NoWrap"
@@ -115,6 +141,12 @@
                             </MultiBinding>
                         </ToolTip.Tip>
                     </TextBox>
+                    <CheckBox x:Name="AnCongTrinhBox"
+                              Grid.Column="5"
+                              Content="Ẩn dòng"
+                              IsChecked="{Binding AnCongTrinh, Mode=TwoWay}"
+                              VerticalAlignment="Center"
+                              ToolTip.Tip="Ẩn dòng «Tên công trình:» / «Công trình:» trên mọi sheet khi in (cả 2 tab). Không sửa file gốc."/>
                 </Grid>
 
                 <!-- Nút hành động + nút cảnh báo lệch tên -->
@@ -159,7 +191,7 @@
             <TextBlock x:Name="NoteLine"
                        Text="{Binding NoteText}"
                        FontSize="11.5"
-                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       Classes.trung="{Binding TrungTen}"
                        TextTrimming="CharacterEllipsis"
                        Margin="4,0,0,0"/>
         </StackPanel>

@@ -44,4 +44,12 @@ public static class HostLog
     /// nằm lẫn trong <see cref="HostResult.Warnings"/>.
     /// </summary>
     public const string HashPrefix = "###|";
+
+    /// <summary>INAN-F24: đầu dòng cảnh báo khi PDF vẫn còn ô bị cắt chữ sau khi đã giãn dòng.</summary>
+    public const string ClipPrefix = "! CÒN CHỮ BỊ CẮT ";
+
+    /// <summary>Soát PDF, trả dòng cảnh báo "! CÒN CHỮ BỊ CẮT &lt;pdf&gt;: trang 5 «…»" (null = không còn ô nào bị cắt).</summary>
+    public static string? ClipWarning(string pdf, IReadOnlyList<ClippedCell> cells) => cells.Count == 0 ? null
+        : ClipPrefix + Path.GetFileName(pdf) + ": " + string.Join("; ", cells.Take(20).Select(c => $"trang {c.Page} «{(c.Text.Length > 60 ? c.Text[..60] + "…" : c.Text).Trim()}»"))
+          + (cells.Count > 20 ? $"; … ({cells.Count} ô)" : "");
 }

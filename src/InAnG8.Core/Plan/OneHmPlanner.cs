@@ -59,6 +59,7 @@ internal sealed class OneHmPlanner
 
         if (!_s.ShowZeros) Proc71.TongSetDisplayZeros(_m, false);
         Proc71.TongHideBangChu(_m, _s.KeepBangChu);
+        Proc71.TongHideNames(_m, _s.AnDuAn, _s.AnCongTrinh);
         Proc71.TongApplyNames(_m, _s.TenDuAn, _s.TenCongTrinh);
         if (_sel[1] && !_s.NoUpper) Proc71.TongUpperTHKP(_m);
         if (_sel[8] && _ws[8] != null && !Proc71.TongTBHasData(_m.Dt.FindSheet1(8))) _ws[8] = null;
@@ -73,6 +74,7 @@ internal sealed class OneHmPlanner
             if (Use(i))
             {
                 Proc71.TongHideBangChuWs(_m, _ws[i]!, _s.KeepBangChu);
+                Proc71.TongHideNamesWs(_m, _ws[i]!, _s.AnDuAn, _s.AnCongTrinh);
                 ApplySettingsToWorksheet(i, _ws[i]!);
                 _m.Emit(new ResetPageBreaks { Sheet = _ws[i]!.SheetName, From = "AlignAndExportOneWorkbook" });
             }
@@ -103,6 +105,8 @@ internal sealed class OneHmPlanner
                     Proc71.ApplyHmRenameSheet(_m, _ws[i]!, alias, newHm, pa);
                 }
         }
+
+        if (Use(4)) Proc71.CtBangKhoiLuong(_m, _ws[4]!, _s.TieuDeKL, _s.AnSoHM);
 
         int firstIdx = Enumerable.Range(1, N).FirstOrDefault(Use);
         if (firstIdx == 0) return (null, "Khong phai file du toan (khong tim thay sheet da chon).");
@@ -141,12 +145,8 @@ internal sealed class OneHmPlanner
             case 3:
                 break;
             case 4:   // hiện A, E, F:L, O:P (ẩn A..AM rồi mở lại)
-                _m.SetColsHidden(ws, 1, 39, true, F);
-                _m.SetColsHidden(ws, 1, 1, false, F);
-                _m.SetColsHidden(ws, 5, 5, false, F);
-                _m.SetColsHidden(ws, 6, 12, false, F);
-                _m.SetColsHidden(ws, 15, 16, false, F);
-                Proc71.RefreshTwoRowHeaderMerge(_m, ws, 4, 5, 1, 16, new[] { 9, 11 });
+                CtCot.AnHien(_m, ws, _s, F);
+                CtCot.GopTieuDe(_m, ws, 4, 5);
                 break;
             case 5:
                 _m.SetColsHidden(ws, 5, 5, true, F);                       // E
@@ -231,7 +231,7 @@ internal sealed class OneHmPlanner
             }
             case 2: lastRow = Vba71.GetLastDataRow(ws, 5, "L", hid); lastCol = _s.TongCot ? "L" : "K"; titleRows = "$4:$5"; break;
             case 3: lastRow = Vba71.GetLastDataRow(ws, 4, "H", hid); lastCol = "H"; titleRows = "$4:$4"; break;
-            case 4: lastRow = Vba71.GetLastDataRow(ws, 5, "P", hid); lastCol = "P"; titleRows = "$4:$5"; break;
+            case 4: lastRow = Vba71.GetLastDataRow(ws, 5, "P", hid); lastCol = Vba71.ColL(CtCot.CotCuoi(ws, _s)); titleRows = "$4:$5"; break;
             case 5: lastRow = Vba71.GetLastDataRow(ws, 4, "K", hid); lastCol = "K"; titleRows = "$4:$4"; break;
             case 6: lastRow = Vba71.GetLastDataRow(ws, 5, "S", hid); lastCol = "S"; titleRows = "$4:$4"; break;
             case 7: lastRow = Vba71.GetLastRowWithBorder(ws, 4, "G", hid); lastCol = "G"; titleRows = "$4:$4"; break;
@@ -274,10 +274,13 @@ internal sealed class OneHmPlanner
             case 4:
                 // CTCapDanhMuc: cột F (Danh mục công tác) > 60 → 40. Độ rộng F lúc này = độ rộng trong file (chưa bước nào đổi).
                 if (PlanModel.ColWidth(ws, 6) > 60) _m.SetColWidth(ws, 6, 6, 40, "CTCapDanhMuc");
-                Fit("E:E"); Fit("G:L");
+                if (!_s.AnMaHieuCT) Fit("E:E");
+                Fit("G:L");
                 CTWrapDanhMuc(ws);
-                Fit("O:P");
+                Fit(_pa[ws].C2 > CtCot.CotKL ? "O:O" : "O:P");   // có cột thêm: tiêu đề P thường dài → giữ độ rộng trong file
                 Min("P", 15); Min("O", 13);
+                for (int c = CtCot.CotKL + 1; c <= _pa[ws].C2; c++)   // cột thêm: giữ độ rộng trong file, tối thiểu 12
+                    if (!ws.IsColumnHidden(c - 1)) Min(Vba71.ColL(c), 12);
                 break;
             case 5: Fit("F:F"); GiaThangWrapGhiChu(ws); break;
             case 6: Fit("G:S"); break;

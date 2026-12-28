@@ -110,16 +110,77 @@ public static class Proc71
             int lastR = Math.Min(PlanModel.UsedLastRow(ws), 6000);
             for (int r = 1; r <= lastR; r++)
             {
-                if (Vba71.Value2(ws, r, 1) is not string t) continue;
-                int p = t.IndexOf(':') + 1;
-                if (p <= 0 || p >= 30) continue;
-                var up = Vba71.UpT(t[..(p - 1)]);
+                int kind = NameLabel(ws, r, out var t, out int p);
                 string newV = "";
-                if (duAn.Length > 0 && (up == "TEN DU AN" || up == "DU AN")) newV = t[..p].TrimEnd(' ') + " " + duAn;
-                else if (congTrinh.Length > 0 && (up == "TEN CONG TRINH" || up == "CONG TRINH")) newV = t[..p].TrimEnd(' ') + " " + congTrinh;
+                if (duAn.Length > 0 && kind == 1) newV = t[..p].TrimEnd(' ') + " " + duAn;
+                else if (congTrinh.Length > 0 && kind == 2) newV = t[..p].TrimEnd(' ') + " " + congTrinh;
                 if (newV.Length > 0) m.SetText(ws, r, 1, newV, "TongApplyNames");
             }
         }
+    }
+
+    /// <summary>Ô A của dòng <paramref name="r"/> là nhãn tên (như TongApplyNames): 1 = "Tên dự án:" / "Dự án:",
+    /// 2 = "Tên công trình:" / "Công trình:", 0 = không. <paramref name="p"/> = vị trí sau dấu ":".</summary>
+    static int NameLabel(ISheet ws, int r, out string t, out int p)
+    {
+        p = 0; t = "";
+        if (Vba71.Value2(ws, r, 1) is not string s) return 0;
+        t = s;
+        p = s.IndexOf(':') + 1;
+        if (p <= 0 || p >= 30) return 0;
+        var up = Vba71.UpT(s[..(p - 1)]);
+        return up is "TEN DU AN" or "DU AN" ? 1 : up is "TEN CONG TRINH" or "CONG TRINH" ? 2 : 0;
+    }
+
+    /// <summary>INAN-F23 (mới, 7.1 không có): ẩn dòng tên dự án / công trình ở cột A mọi sheet đang hiện (hoặc Giá tháng).</summary>
+    public static void TongHideNames(PlanModel m, bool anDuAn, bool anCongTrinh)
+    {
+        if (!anDuAn && !anCongTrinh) return;
+        foreach (var ws in m.Sheets)
+            if (VisOrGiaThang(m, ws)) TongHideNamesWs(m, ws, anDuAn, anCongTrinh);
+    }
+
+    /// <summary>INAN-F23: ẩn dòng tên trên 1 sheet – gọi lại ngay trước khi xuất (sau các bước hiện lại toàn bộ dòng), như TongHideBangChuWs.</summary>
+    public static void TongHideNamesWs(PlanModel m, ISheet ws, bool anDuAn, bool anCongTrinh)
+    {
+        if (!anDuAn && !anCongTrinh) return;
+        int lastR = Math.Min(PlanModel.UsedLastRow(ws), 6000);
+        var rows = new List<int>();
+        for (int r = 1; r <= lastR; r++)
+        {
+            int kind = NameLabel(ws, r, out _, out _);
+            if ((kind == 1 && anDuAn) || (kind == 2 && anCongTrinh)) rows.Add(r);
+        }
+        m.SetRowsHidden(ws, rows, true, "TongHideNamesWs");
+    }
+
+    /// <summary>
+    /// INAN-F25 (mới, 7.1 không có): sheet Công trình – tiêu đề "BẢNG DỰ TOÁN HẠNG MỤC…" → "BẢNG KHỐI LƯỢNG HẠNG MỤC…"; ẩn số ở cột O dòng "HM".
+    /// Chỉ phát thao tác cho host, KHÔNG sửa mô hình: HM sau còn dò khối theo chữ tiêu đề gốc (Blocks71.TitleMarkers).
+    /// </summary>
+    public static void CtBangKhoiLuong(PlanModel m, ISheet ws, bool tieuDe, bool anSoHm)
+    {
+        const string F = "CtBangKhoiLuong";
+        if (!tieuDe && !anSoHm) return;
+        int lastR = Math.Min(PlanModel.UsedLastRow(ws), 6000);
+        var so = new List<string>();
+        for (int r = 1; r <= lastR; r++)
+        {
+            if (tieuDe)
+                for (int c = 1; c <= 3; c++)
+                    if (Vba71.Value2(ws, r, c) is string s && VnText.Left(Vba71.UpT(s), 21) == "BANG DU TOAN HANG MUC")
+                    {
+                        var t = s.Normalize(System.Text.NormalizationForm.FormC);
+                        var moi = System.Text.RegularExpressions.Regex.Replace(t, @"dự\s+toán",
+                            x => x.Value == x.Value.ToUpperInvariant() ? "KHỐI LƯỢNG" : char.IsUpper(x.Value[0]) ? "Khối lượng" : "khối lượng",
+                            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                        if (moi != t) m.Emit(new SetText { Sheet = ws.SheetName, From = F, Cell = Vba71.ColL(c) + r, Text = moi });
+                        break;
+                    }
+            if (anSoHm && Vba71.Value2(ws, r, 5) is string e && VnText.VbTrim(e).ToUpperInvariant() == "HM" && Vba71.Value2(ws, r, 15) is double)
+                so.Add("O" + r);
+        }
+        if (so.Count > 0) m.Emit(new SetNumberFormat { Sheet = ws.SheetName, From = F, Cells = so, Format = ";;;" });
     }
 
     /// <summary>VBA <c>TongUpperTHKP</c>: sheet tên có "THKP" (kể cả sheet ẩn) – viết HOA dòng Tên dự án / công trình / hạng mục.</summary>

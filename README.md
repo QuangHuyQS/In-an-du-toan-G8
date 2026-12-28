@@ -8,7 +8,7 @@ Bản 8 viết lại hoàn toàn bản 7.1: app riêng, không cần mở Excel 
 
 ## Tải và cài
 
-1. **[⬇ Tải bộ cài InAnG8_CaiDat_8.26.1208.exe](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/download/v8.26.1208/InAnG8_CaiDat_8.26.1208.exe)** (55,2 MB).
+1. **[⬇ Tải bộ cài InAnG8_CaiDat_8.26.1228.exe](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/download/v8.26.1228/InAnG8_CaiDat_8.26.1228.exe)** (56,2 MB).
    Releases không phải thư mục trong cây mã: trên trang repo nó nằm ở **cột bên phải** (mục «Releases»),
    hoặc mở thẳng [trang phát hành](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/latest).
 2. Chạy, bấm **Cài đặt**. Không cần quyền quản trị, không cần chọn gì thêm.
@@ -29,6 +29,11 @@ Yêu cầu: Windows 10/11 64-bit, có Microsoft Excel hoặc LibreOffice (máy c
 - **Chống trang lẻ**: trang cuối chỉ 1–2 dòng thì co tỉ lệ in (≤ 10 %); 3–5 dòng thì ngắt trang sớm cho trang cuối đủ 6 dòng.
 - Số luôn dạng Việt (dấu chấm chia nghìn, dấu phẩy thập phân), kể cả máy để dấu kiểu Mỹ.
 - **Tách vùng ra cửa sổ riêng** (nút ⧉, như 7.1): vùng thao tác hoặc xem trước thành cửa sổ riêng, kéo to, đưa sang màn hình 2; nút « » / F6 F7 F8 thu gọn vùng, F9 tách xem trước; app nhớ vùng nào đang tách.
+- **In khối lượng phân khai**: sheet Công trình có chèn thêm cột (vd khối lượng phân khai, khối lượng còn lại) thì app tự nhận và in kèm; có ô «Chỉ in bảng này» và «Ẩn cột Mã hiệu công tác».
+- **Không mất chữ**: sau khi in, app soát từng ô trên PDF, ô nào bị cắt chữ thì giãn dòng và in lại.
+- **Soát trước khi in**: báo tên dự án trống, ô lỗi `#REF!`, tổng cộng lệch, số thứ tự nhảy / trùng (chỉ báo, không chặn in).
+- **Bảng khối lượng**: sheet Công trình ghi «BẢNG KHỐI LƯỢNG…» thay «BẢNG DỰ TOÁN…», ẩn con số ở dòng hạng mục (tắt được).
+- **Ẩn dòng** Tên dự án / Tên công trình khi in.
 - **Lưu file Excel đã sửa khi in**: mỗi PDF kèm một bản Excel đúng như lúc in (đã đổi tên, đã dàn trang), chọn được nơi lưu; file gốc không đổi.
 - Các vùng kéo giãn được và nhớ bố cục; màn chào, phím tắt, nhật ký, nút Dừng.
 

@@ -24,6 +24,18 @@ public sealed record PlanSettings
     public string OutFolder { get; init; } = "";
     public string TenDuAn { get; init; } = "";
     public string TenCongTrinh { get; init; } = "";
+    /// <summary>INAN-F23 (mới, 7.1 không có): ẩn dòng "Tên dự án:" / "Dự án:" ở cột A mọi sheet in.</summary>
+    public bool AnDuAn { get; init; }
+    /// <summary>INAN-F23: ẩn dòng "Tên công trình:" / "Công trình:" ở cột A mọi sheet in.</summary>
+    public bool AnCongTrinh { get; init; }
+    /// <summary>INAN-F25 (mới, 7.1 không có): sheet Công trình in tiêu đề "BẢNG KHỐI LƯỢNG HẠNG MỤC…" thay "BẢNG DỰ TOÁN HẠNG MỤC…".</summary>
+    public bool TieuDeKL { get; init; }
+    /// <summary>INAN-F25: sheet Công trình không in con số G8 ghi ở cột O dòng "HM" (3 / 4…, không phải khối lượng).</summary>
+    public bool AnSoHM { get; init; }
+    /// <summary>INAN-F28: sheet Công trình in cả các cột chèn thêm sau cột Khối lượng (vd khối lượng phân khai, còn lại).</summary>
+    public bool CotThemCT { get; init; }
+    /// <summary>INAN-F28: sheet Công trình không in cột E «Mã hiệu công tác».</summary>
+    public bool AnMaHieuCT { get; init; }
     /// <summary>Tên HM mới khi in, theo thứ tự HM trong file ("" = giữ).</summary>
     public IReadOnlyList<string> HmRename { get; init; } = Array.Empty<string>();
     public bool ShowZeros { get; init; }

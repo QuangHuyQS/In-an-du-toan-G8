@@ -10,6 +10,7 @@ Bù lệch riêng LibreOffice (spike P0):
   - ẩn số 0 theo sheet (DisplayZeros) → kiểu trang PrintZeroValues;
   - LO xuất cả sheet ẩn → PDF xuất từ bản chép chỉ còn các sheet cần in (công thức đã đổi thành giá trị).
 """
+import unicodedata
 import json, math, os, re, shutil, sys, tempfile, time, traceback
 
 import uno
@@ -883,6 +884,44 @@ class Runner:
         if n_grow and os.environ.get("INAN_LO_DEBUG"):
             self.warn.append("GROW [%s] %d dong" % (name, n_grow))
 
+    def grow_known_cells(self, sh, name):
+        """INAN-F24: giãn dòng của các ô mà lần in trước soát PDF thấy bị cắt chữ (plan.growCells: key, w, h, need – điểm trên trang)."""
+        todo = self.plan.get("growCells") or []
+        if not todo:
+            return
+        done = []
+        for a in sh.getPrintAreas() or ():
+            data = sh.getCellRangeByPosition(a.StartColumn, a.StartRow, a.EndColumn, a.EndRow).getDataArray()
+            for i, row in enumerate(data):
+                for j, v in enumerate(row):
+                    if not isinstance(v, str) or not v:
+                        continue
+                    key = "".join(unicodedata.normalize("NFC", v).replace("\xad", "").split())
+                    hits = [g for g in todo if g["key"] == key or (len(g["key"]) >= 8 and g["key"] in key)]
+                    if not hits:
+                        continue
+                    r = a.StartRow + i
+                    cell = sh.getCellByPosition(a.StartColumn + j, r)
+                    cur = sh.createCursorByRange(cell); cur.collapseToMergedArea()
+                    box = cur.RangeAddress
+                    rows = [sh.Rows.getByIndex(k) for k in range(box.StartRow, box.EndRow + 1)]
+                    rows = [x for x in rows if x.IsVisible]
+                    w = sum(sh.Columns.getByIndex(k).Width for k in range(box.StartColumn, box.EndColumn + 1) if sh.Columns.getByIndex(k).IsVisible)
+                    if not rows or not w:
+                        continue
+                    h = sum(x.Height for x in rows)
+                    for g in hits:
+                        s = (g["w"] + 0.96) / w if cell.IsTextWrapped else (g["h"] + 0.96) / h   # điểm trên trang / 1 đơn vị (1/100 mm)
+                        if abs(g["h"] + 0.96 - s * h) > 3:
+                            continue        # chữ giống nhưng khung khác → ô khác
+                        them = int((g["need"] + 0.96) / s - h + 20)
+                        if them > 0:
+                            rows[-1].Height = rows[-1].Height + them
+                            h += them
+                            done.append(r + 1)
+        if done:
+            self.warn.append("Chống mất chữ [%s]: giãn dòng %s" % (name, ", ".join(str(x) for x in sorted(set(done)))))
+
     @staticmethod
     def zero_section(fmt):
         """Đoạn định dạng thứ 3 (cho số 0) của mã định dạng, None nếu không có. Bỏ qua ';' trong "..." và sau \\."""
@@ -1054,6 +1093,11 @@ class Runner:
                 self.warn.append("PS [%s] Scale=%s X=%s Y=%s Land=%s Size=%sx%s M=%s,%s,%s,%s PA=%s T=%s" % (n, ps.PageScale, ps.ScaleToPagesX, ps.ScaleToPagesY, ps.IsLandscape, ps.Width, ps.Height, ps.LeftMargin, ps.RightMargin, ps.TopMargin, ps.BottomMargin, [(x.StartColumn, x.StartRow, x.EndColumn, x.EndRow) for x in sh.getPrintAreas()], sh.getTitleRows().StartRow))
         if os.path.exists(out):
             os.remove(out)
+        for n in keep:
+            try:
+                self.grow_known_cells(self.ws(n), n)
+            except Exception as e:
+                self.warn.append("GIAN DONG [%s] loi %s" % (n, e))
         ods = os.path.join(self.tmp, "xuat_%d.ods" % int(time.time() * 1000))
         self.doc.storeToURL(uno.systemPathToFileUrl(ods), (pv("FilterName", "calc8"),))
         d2 = self.desk.loadComponentFromURL(uno.systemPathToFileUrl(ods), "_blank", 0, (pv("Hidden", True), pv("UpdateDocMode", 0)))

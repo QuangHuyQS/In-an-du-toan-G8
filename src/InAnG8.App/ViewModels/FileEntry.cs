@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using InAnG8.Core.Check;
 using InAnG8.Core.Detect;
 
 namespace InAnG8.App.ViewModels;
@@ -148,7 +149,9 @@ public sealed class FileEntry : VmBase
     internal void RaiseNames()
     {
         foreach (var n in new[] { nameof(HasDuAnRieng), nameof(HasCongTrinhRieng), nameof(EffDuAn), nameof(EffCongTrinh), nameof(ShownDuAn),
-                     nameof(ShownCongTrinh), nameof(DuAnNguon), nameof(CongTrinhNguon), nameof(NamesSummary) }) Raise(n);
+                     nameof(ShownCongTrinh), nameof(DuAnNguon), nameof(CongTrinhNguon), nameof(NamesSummary), nameof(CoCotThem), nameof(CotThemText) }) Raise(n);
+        RaisePhanKhai();
+        RaiseSoat();
     }
 
     /// <summary>File 1 HM: 8 sheet theo THỨ TỰ IN (đổi bằng <see cref="Move1"/>); sheet không có trong file bị khóa.</summary>
@@ -213,6 +216,77 @@ public sealed class FileEntry : VmBase
         Raise(nameof(DuAnGoc)); Raise(nameof(CongTrinhGoc)); Raise(nameof(HmIn1)); Raise(nameof(HmTen1Sua)); RaiseNames();
     }
 
+    // ================================================================
+    //  INAN-F27: soát trước khi in (chỉ báo, không chặn in)
+    // ================================================================
+    List<SoatMuc> _soat = new();
+    internal DateTime SoatLuc { get; private set; }
+    internal DetectResult? Det => _det;
+    /// <summary>Các chỗ cần xem trên những sheet đang chọn in; tên đã ghi đè / ẩn dòng thì thôi không báo.</summary>
+    public IReadOnlyList<string> SoatLines
+    {
+        get
+        {
+            var on = Kind == 2 ? Hms.Where(h => h.On).SelectMany(h => h.Cells).Where(c => c.On && c.Exists).Select(c => c.Code).ToHashSet()
+                               : Sheets1.Where(s => s.On && s.Exists).Select(s => s.Code).ToHashSet();
+            return Preflight.Lines(_soat.Where(m => on.Contains(m.Code) && m.Loai switch
+            {
+                SoatLoai.TenDuAn => EffDuAn.Length == 0 && Names?.AnDuAn != true,
+                SoatLoai.TenCongTrinh => EffCongTrinh.Length == 0 && Names?.AnCongTrinh != true,
+                SoatLoai.TenHangMuc => !DaDoiTen1,
+                _ => m.Hm == 0 || m.Hm > Hms.Count || Hms[m.Hm - 1].On,
+            }));
+        }
+    }
+    /// <summary>INAN-F28: "Công trình có 2 cột thêm (sẽ in): …".</summary>
+    public bool CoCotThem => _det is { CotThem.Count: > 0 };
+    public string CotThemText => !CoCotThem ? "" : $"Sheet Công trình có {_det!.CotThem.Count} cột thêm: {string.Join("; ", _det.CotThem)}";
+
+    // ---- INAN-F29: khung «Bảng khối lượng phân khai» ngay dưới tên file ----
+    const int CT = 4;
+    IEnumerable<SheetOption> SheetDangXet => Kind == 2 ? Hms.SelectMany(h => h.Cells) : Sheets1;
+    /// <summary>In sheet Công trình kèm cột phân khai. Tick → bật cả sheet Công trình; bỏ → chỉ bỏ các cột thêm.</summary>
+    public bool InPhanKhai
+    {
+        get => CoCotThem && Names?.CotThemCT != false && SheetDangXet.Any(s => s.Code == CT && s.On);
+        set
+        {
+            if (value) foreach (var s in SheetDangXet.Where(s => s.Code == CT)) s.SetOnSilently(true);
+            if (Names != null) Names.CotThemCT = value;
+            Changed();
+        }
+    }
+    List<bool>? _truocChiIn;
+    /// <summary>Chỉ in sheet Công trình; bỏ tick → trả lại các sheet đã chọn trước đó.</summary>
+    public bool ChiInCongTrinh
+    {
+        get { var on = SheetDangXet.Where(s => s.On).ToList(); return on.Count > 0 && on.All(s => s.Code == CT); }
+        set
+        {
+            if (value == ChiInCongTrinh) return;
+            var l = SheetDangXet.OrderBy(s => s.Code).ToList();   // OrderBy ổn định: không đổi theo thứ tự in
+            if (value)
+            {
+                _truocChiIn = l.Select(s => s.On).ToList();
+                foreach (var s in l) s.SetOnSilently(s.Code == CT);
+            }
+            else for (int i = 0; i < l.Count; i++) l[i].SetOnSilently(_truocChiIn is { } t && t.Count == l.Count ? t[i] : l[i].Code <= 5);
+            Changed();
+        }
+    }
+    public bool AnMaHieu { get => Names?.AnMaHieuCT == true; set { if (Names != null) Names.AnMaHieuCT = value; } }
+    void RaisePhanKhai() { Raise(nameof(InPhanKhai)); Raise(nameof(ChiInCongTrinh)); Raise(nameof(AnMaHieu)); }
+
+    public bool HasSoat => SoatLines.Count > 0;
+    public string SoatTitle => $"Soát trước khi in: {SoatLines.Count} chỗ cần xem";
+    public string SoatText => string.Join("\n", SoatLines.Select(x => "• " + x));
+    internal void SetSoat(List<SoatMuc> l, DateTime luc) { _soat = l; SoatLuc = luc; RaiseSoat(); }
+    void RaiseSoat()
+    {
+        Raise(nameof(SoatLines)); Raise(nameof(HasSoat)); Raise(nameof(SoatTitle)); Raise(nameof(SoatText));
+        if (Kind > 0 && (_status == "Sẵn sàng" || _status.StartsWith("Cần xem"))) Status = HasSoat ? $"Cần xem {SoatLines.Count} chỗ" : "Sẵn sàng";
+    }
+
     /// <summary>Đổi vị trí sheet trong thứ tự in file 1 HM (d = -1 lên, +1 xuống).</summary>
     public void Move1(SheetOption s, int d) { if (Move(Sheets1, s, d)) Changed(); }
     /// <summary>Đổi vị trí loại sheet trong thứ tự in file nhiều HM.</summary>
@@ -235,7 +309,7 @@ public sealed class FileEntry : VmBase
         Changed();
     }
 
-    internal void Changed() { PreviewStale = true; Raise(nameof(CoDoiTenHm)); Owner?.Recount(); }
+    internal void Changed() { PreviewStale = true; RaiseSoat(); RaisePhanKhai(); Raise(nameof(CoDoiTenHm)); Owner?.Recount(); }
     internal void RaiseChecked() { Raise(nameof(IsChecked)); Raise(nameof(WillExport)); }
 
     // ---- chuỗi tham số cho lõi (như FileItem 7.1) ----

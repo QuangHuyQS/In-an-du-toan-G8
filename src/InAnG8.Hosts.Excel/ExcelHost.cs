@@ -38,7 +38,7 @@ public sealed class ExcelHost : IPrintHost
                     foreach (var job in plan.Pdfs)
                     {
                         foreach (var op in job.Steps) { ct.ThrowIfCancellationRequested(); ex.Run(op); }
-                        ex.Export(job.Sheets, job.Output, job.MoveToFront);
+                        ex.ExportNoClip(job.Sheets, job.Output, job.MoveToFront, ct);
                         pdfs.Add(job.Output);
                         if (opt.DumpLaidOut)
                             wb.SaveCopyAs(job.Output + ".laidout" + Path.GetExtension(plan.Source));

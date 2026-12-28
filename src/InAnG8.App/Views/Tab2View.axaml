@@ -41,6 +41,23 @@
                                Foreground="{DynamicResource TextSecondaryBrush}"/>
                 </Grid>
 
+                <!-- INAN-F27: soát trước khi in -->
+                <Border x:Name="Tab2SoatTongBox" IsVisible="{Binding HasSoatTong}"
+                        Background="{DynamicResource WarningBannerBgBrush}"
+                        BorderBrush="{DynamicResource WarningBannerBorderBrush}"
+                        BorderThickness="1" CornerRadius="4" Padding="10,6">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{Binding SoatTongTitle}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource WarningBannerTextBrush}"/>
+                        </Grid>
+                        <ScrollViewer MaxHeight="130">
+                            <TextBlock Text="{Binding SoatTongText}" FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource WarningBannerTextBrush}"/>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
+
                 <WrapPanel Orientation="Horizontal">
                     <TextBlock Text="Mặc định:"
                                VerticalAlignment="Center"
@@ -247,6 +264,23 @@
                                            TextTrimming="CharacterEllipsis"
                                            ToolTip.Tip="{Binding Title}"/>
 
+                                <!-- INAN-F27: soát trước khi in -->
+                                <Border x:Name="Tab2SoatBox" IsVisible="{Binding HasSoat}"
+                                        Background="{DynamicResource WarningBannerBgBrush}"
+                                        BorderBrush="{DynamicResource WarningBannerBorderBrush}"
+                                        BorderThickness="1" CornerRadius="4" Padding="10,6">
+                                    <StackPanel Spacing="4">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Text="{Binding SoatTitle}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource WarningBannerTextBrush}"/>
+                                        </Grid>
+                                        <ScrollViewer MaxHeight="130">
+                                            <TextBlock Text="{Binding SoatText}" FontSize="12" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource WarningBannerTextBrush}"/>
+                                        </ScrollViewer>
+                                    </StackPanel>
+                                </Border>
+
                                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="2">
                                     <TextBlock Grid.Row="0" Grid.Column="0" Text="File nguồn:" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Source}" FontSize="11.5" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Source}"/>
@@ -283,7 +317,18 @@
                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                            TextWrapping="Wrap"/>
 
-                                <ItemsControl ItemsSource="{Binding Sheets}" IsVisible="{Binding CanSel}">
+                                <!-- INAN-F29: bảng khối lượng phân khai -->
+                                <Border x:Name="Tab2PhanKhaiBox" IsVisible="{Binding CoCotThem}"
+                                        Background="{DynamicResource PillBgBrush}" BorderBrush="{DynamicResource PillBorderBrush}"
+                                        BorderThickness="1" CornerRadius="4" Padding="10,6">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="Bảng khối lượng phân khai" FontWeight="Bold" FontSize="12.5"/>
+                                        <TextBlock Text="{Binding CotThemText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                                        <CheckBox x:Name="Tab2PhanKhaiCheck" Content="In bảng khối lượng phân khai" IsChecked="{Binding InPhanKhai, Mode=TwoWay}"
+                                                  ToolTip.Tip="In sheet Công trình kèm các cột chèn thêm giữa Khối lượng và Đơn giá. Bỏ tick thì in sheet Công trình như thường, không có các cột này (áp cho mọi file, cả 2 tab)."/>
+                                    </StackPanel>
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding Sheets}" IsVisible="{Binding CanSel}" Margin="0,6,0,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:SheetOption">
                                             <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="0,1">
@@ -344,6 +389,29 @@
                                 <Button Grid.Column="2" Content="Chọn" Click="OnBrowseOutFolderClick"/>
                             </Grid>
 
+                            <Expander x:Name="Tab2TuyChonExpander" Header="Tùy chọn in chung" IsExpanded="False"
+                                      HorizontalAlignment="Stretch" Padding="8,6">
+                                <StackPanel Spacing="4">
+                            <WrapPanel Orientation="Horizontal" ItemSpacing="18" LineSpacing="4">
+                                <!-- INAN-F25: sheet Công trình (dùng chung 2 tab) -->
+                                <CheckBox x:Name="Tab2TieuDeKLCheck"
+                                          Content="Công trình: ghi «BẢNG KHỐI LƯỢNG»" MinWidth="200"
+                                          IsChecked="{Binding Names.TieuDeKL, Mode=TwoWay}"
+                                          ToolTip.Tip="Sheet Công trình in tiêu đề «BẢNG KHỐI LƯỢNG HẠNG MỤC CÔNG TRÌNH» thay cho «BẢNG DỰ TOÁN…» (cả 2 tab). Không sửa file gốc."/>
+                                <CheckBox x:Name="Tab2AnSoHMCheck"
+                                          Content="Công trình: ẩn số ở dòng HM" MinWidth="200"
+                                          IsChecked="{Binding Names.AnSoHM, Mode=TwoWay}"
+                                          ToolTip.Tip="Không in con số 3 / 4 mà G8 ghi ở dòng HM – không phải khối lượng (cả 2 tab). Không sửa file gốc."/>
+                                <!-- INAN-F28 -->
+                                <CheckBox x:Name="Tab2CotThemCheck"
+                                          Content="Công trình: in cột KL phân khai (nếu có)" MinWidth="200"
+                                          IsChecked="{Binding Names.CotThemCT, Mode=TwoWay}"
+                                          ToolTip.Tip="In cả các cột chèn thêm giữa cột Khối lượng và Đơn giá (vd khối lượng phân khai, khối lượng còn lại). Tự nhận theo dòng tiêu đề; cột đang ẩn trong Excel thì không in (cả 2 tab)."/>
+                                <CheckBox x:Name="Tab2AnMaHieuCheck"
+                                          Content="Công trình: ẩn cột Mã hiệu công tác" MinWidth="200"
+                                          IsChecked="{Binding Names.AnMaHieuCT, Mode=TwoWay}"
+                                          ToolTip.Tip="Không in cột «Mã hiệu công tác» để các cột khối lượng rộng hơn (cả 2 tab). Không sửa file gốc."/>
+                            </WrapPanel>
                             <CheckBox Content="Mở thư mục sau khi xuất"
                                       IsChecked="{Binding OpenFolderAfter, Mode=TwoWay}"/>
                             <!-- Lưu file Excel đã sửa khi in (bản chép, không sửa file gốc) -->
@@ -361,6 +429,8 @@
                                 <Button Grid.Column="2" Content="Chọn" Click="OnBrowseXlsFolderClick"
                                         ToolTip.Tip="Chọn thư mục lưu file Excel đã sửa"/>
                             </Grid>
+                                </StackPanel>
+                            </Expander>
 
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Button Classes="secondary"

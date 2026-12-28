@@ -197,6 +197,41 @@
                                     <TextBlock Text="{Binding KindText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                                 </StackPanel>
 
+                                <!-- INAN-F29: bảng khối lượng phân khai -->
+                                <Border x:Name="Tab1PhanKhaiBox" IsVisible="{Binding CoCotThem}"
+                                        Background="{DynamicResource PillBgBrush}" BorderBrush="{DynamicResource PillBorderBrush}"
+                                        BorderThickness="1" CornerRadius="4" Padding="10,6">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="Bảng khối lượng phân khai" FontWeight="Bold" FontSize="12.5"/>
+                                        <TextBlock Text="{Binding CotThemText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                                        <CheckBox x:Name="Tab1CotThemCheck" Content="In bảng khối lượng phân khai" IsChecked="{Binding InPhanKhai, Mode=TwoWay}"
+                                                  ToolTip.Tip="In sheet Công trình kèm các cột chèn thêm giữa Khối lượng và Đơn giá. Bỏ tick thì in sheet Công trình như thường, không có các cột này (áp cho mọi file, cả 2 tab)."/>
+                                        <CheckBox x:Name="Tab1ChiCTCheck" Content="Chỉ in bảng này, bỏ các sheet khác" IsChecked="{Binding ChiInCongTrinh, Mode=TwoWay}"
+                                                  ToolTip.Tip="Chỉ in sheet Công trình của file này. Bỏ tick thì trả lại các sheet đã chọn trước đó."/>
+                                        <CheckBox x:Name="Tab1AnMaHieuBoxCheck" Content="Ẩn cột Mã hiệu công tác" IsChecked="{Binding AnMaHieu, Mode=TwoWay}"
+                                                  ToolTip.Tip="Không in cột «Mã hiệu công tác» (áp cho mọi file, cả 2 tab). Không sửa file gốc."/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- INAN-F27: soát trước khi in -->
+                                <Border x:Name="Tab1SoatBox" IsVisible="{Binding HasSoat}"
+                                        Background="{DynamicResource WarningBannerBgBrush}"
+                                        BorderBrush="{DynamicResource WarningBannerBorderBrush}"
+                                        BorderThickness="1" CornerRadius="4" Padding="10,6">
+                                    <StackPanel Spacing="4">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Text="{Binding SoatTitle}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource WarningBannerTextBrush}"/>
+                                            <Button Grid.Column="1" Content="Soát lại" Padding="8,2" FontSize="11.5" Click="OnRecheckClick"
+                                                    ToolTip.Tip="Đọc lại file sau khi đã sửa và lưu trong Excel"/>
+                                        </Grid>
+                                        <ScrollViewer MaxHeight="130">
+                                            <TextBlock Text="{Binding SoatText}" FontSize="12" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource WarningBannerTextBrush}"/>
+                                        </ScrollViewer>
+                                    </StackPanel>
+                                </Border>
+
                                 <!-- Ghi đè tên dự án / công trình riêng file này (mặc định thu gọn) -->
                                 <Expander x:Name="FileNamesExpander"
                                           IsExpanded="False"
@@ -514,6 +549,24 @@
                                               SelectedIndex="{Binding PaperIndex, Mode=TwoWay}"
                                               Width="80"/>
                                 </StackPanel>
+                                <!-- INAN-F25: sheet Công trình (dùng chung 2 tab) -->
+                                <CheckBox x:Name="Tab1TieuDeKLCheck"
+                                          Content="Công trình: ghi «BẢNG KHỐI LƯỢNG»" MinWidth="200"
+                                          IsChecked="{Binding Names.TieuDeKL, Mode=TwoWay}"
+                                          ToolTip.Tip="Sheet Công trình in tiêu đề «BẢNG KHỐI LƯỢNG HẠNG MỤC CÔNG TRÌNH» thay cho «BẢNG DỰ TOÁN…» (cả 2 tab). Không sửa file gốc."/>
+                                <CheckBox x:Name="Tab1AnSoHMCheck"
+                                          Content="Công trình: ẩn số ở dòng HM" MinWidth="200"
+                                          IsChecked="{Binding Names.AnSoHM, Mode=TwoWay}"
+                                          ToolTip.Tip="Không in con số 3 / 4 mà G8 ghi ở dòng HM – không phải khối lượng (cả 2 tab). Không sửa file gốc."/>
+                                <!-- INAN-F28: luôn hiện, kể cả khi chưa thêm file (khung dưới tên file là lối tắt) -->
+                                <CheckBox x:Name="Tab1CotThemChungCheck"
+                                          Content="Công trình: in cột KL phân khai (nếu có)" MinWidth="200"
+                                          IsChecked="{Binding Names.CotThemCT, Mode=TwoWay}"
+                                          ToolTip.Tip="In cả các cột chèn thêm giữa cột Khối lượng và Đơn giá (vd khối lượng phân khai, khối lượng còn lại). Tự nhận theo dòng tiêu đề; cột đang ẩn trong Excel thì không in (cả 2 tab)."/>
+                                <CheckBox x:Name="Tab1AnMaHieuCheck"
+                                          Content="Công trình: ẩn cột Mã hiệu công tác" MinWidth="200"
+                                          IsChecked="{Binding Names.AnMaHieuCT, Mode=TwoWay}"
+                                          ToolTip.Tip="Không in cột «Mã hiệu công tác» để các cột khối lượng rộng hơn (cả 2 tab). Không sửa file gốc."/>
                                 <CheckBox Content="Mở thư mục sau khi xuất" MinWidth="200"
                                           IsChecked="{Binding OpenFolderAfter, Mode=TwoWay}"/>
                             </WrapPanel>

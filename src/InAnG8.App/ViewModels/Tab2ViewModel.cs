@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using InAnG8.Core.Check;
 using InAnG8.Core.Detect;
 using InAnG8.Core.Tong;
 
@@ -54,8 +55,40 @@ public sealed class TongItemVm : VmBase
     public ObservableCollection<SheetOption> Sheets { get; } = new();
     public bool PreviewStale { get => _stale; internal set => Set(ref _stale, value); }
     internal List<string> PreviewPdfs { get; set; } = new();
-    internal void SheetChanged() { PreviewStale = true; _owner.OnItemChanged(this); }
+    // ---- INAN-F29: bảng khối lượng phân khai ----
+    internal IReadOnlyList<string> CotThem { get; set; } = Array.Empty<string>();
+    public bool CoCotThem => CanSel && CotThem.Count > 0;
+    public string CotThemText => !CoCotThem ? "" : $"Sheet Công trình có {CotThem.Count} cột thêm: {string.Join("; ", CotThem)}";
+    /// <summary>Tick → bật cả sheet Công trình của mục và cột thêm; bỏ → chỉ bỏ các cột thêm.</summary>
+    public bool InPhanKhai
+    {
+        get => CoCotThem && _owner.Names.CotThemCT && Sheets.Any(s => s.Code == 4 && s.On);
+        set
+        {
+            if (value) foreach (var s in Sheets.Where(s => s.Code == 4)) s.SetOnSilently(true);
+            _owner.Names.CotThemCT = value;
+            SheetChanged();
+        }
+    }
+    internal void RaisePhanKhai() { Raise(nameof(CoCotThem)); Raise(nameof(CotThemText)); Raise(nameof(InPhanKhai)); }
+    internal void SheetChanged() { PreviewStale = true; RaisePhanKhai(); _owner.OnItemChanged(this); }
     internal void SetOnSilently(bool v) { _on = v; Raise(nameof(On)); }
+
+    // ---- INAN-F27: soát trước khi in ----
+    IReadOnlyList<string> _soat = Array.Empty<string>();
+    public IReadOnlyList<string> SoatLines
+    {
+        get => _soat;
+        internal set
+        {
+            _soat = value;
+            Raise(); Raise(nameof(HasSoat)); Raise(nameof(SoatTitle)); Raise(nameof(SoatText));
+            if (HasLink && (_status.Length == 0 || _status.StartsWith("Cần xem"))) Status = HasSoat ? $"Cần xem {_soat.Count} chỗ" : "";
+        }
+    }
+    public bool HasSoat => _soat.Count > 0;
+    public string SoatTitle => $"Soát trước khi in: {_soat.Count} chỗ cần xem";
+    public string SoatText => string.Join("\n", _soat.Select(x => "• " + x));
 
     /// <summary>"1,4N,3D" như TongItem.SelString 7.1 ("0" = không sheet nào).</summary>
     public string SelString()
@@ -123,6 +156,8 @@ public sealed class Tab2ViewModel : VmBase
     TongScanResult? _scan;
     CancellationTokenSource? _cts;
     readonly Dictionary<string, DetectResult> _det = new(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<string, List<SoatMuc>> _soatFile = new(StringComparer.OrdinalIgnoreCase);   // INAN-F27: theo file chi tiết
+    List<SoatMuc> _soatTong = new();                                                                // INAN-F27: trên bảng tổng
 
     internal Tab2ViewModel(MainViewModel main)
     {
@@ -150,6 +185,8 @@ public sealed class Tab2ViewModel : VmBase
     /// <summary>Thư mục lưu PDF ("" = &lt;thư mục file tổng&gt;\PDF).</summary>
     public string OutFolder { get => _outFolder; set => Set(ref _outFolder, value ?? ""); }
     public bool OpenFolderAfter { get => _openFolder; set => Set(ref _openFolder, value); }
+    /// <summary>Tên trên bản in + tùy chọn sheet Công trình, dùng chung 2 tab.</summary>
+    public NamesViewModel Names => _main.Names;
     /// <summary>Lưu file Excel đã sửa khi in + nơi lưu.</summary>
     public XlsSaveOption SaveXls { get; } = new("tab2");
 
@@ -209,34 +246,83 @@ public sealed class Tab2ViewModel : VmBase
     public async Task ScanAsync()
     {
         if (_busy || _sumPath.Length == 0) return;
-        Busy = true; Roots.Clear(); Selected = null; _scan = null; _det.Clear();
+        Busy = true; Roots.Clear(); Selected = null; _scan = null; _det.Clear(); _soatFile.Clear(); SetSoatTong(new());
         _main.SetStatus("Đang quét link file tổng…");
         var sum = _sumPath; var sheet = _sumSheet?.Name ?? ""; var outF = FullOut();
         try
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            var (r, det) = await Task.Run(() =>
+            var (r, det, soat, soatTong) = await Task.Run(() =>
             {
                 var cache = new TongBookCache(CanOpen, TongLocale.Default);
                 var r = TongScanner.Scan(sum, new TongOptions { SheetName = sheet, OutFolder = outF, CanOpen = CanOpen }, cache);
                 var det = new Dictionary<string, DetectResult>(StringComparer.OrdinalIgnoreCase);
+                var soat = new Dictionary<string, List<SoatMuc>>(); var soatTong = new List<SoatMuc>();
                 if (r.Error == null)
                 {
                     TongFilePlanner.PlanAll(r, cache);   // gán hạng mục cho từng mục (j.Hm)
-                    foreach (var f in r.Files) if (CanOpen?.Invoke(f) != false && File.Exists(f)) det[f] = DuToanDetector.Detect(f);
+                    foreach (var f in r.Files) if (CanOpen?.Invoke(f) != false && File.Exists(f))
+                        {
+                            try { var wb = DtWorkbook.Open(f); var d = DuToanDetector.Detect(wb); det[f] = d; soat[f] = Tab1ViewModel.Soat(wb, d); }
+                            catch { det[f] = DuToanDetector.Detect(f); }
+                        }
+                    var files = r.Files.ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    try { soatTong = Preflight.RunTong(cache, sum, r.SheetName, files.Contains); } catch { }
                 }
-                return (r, det);
+                return (r, det, soat, soatTong);
             });
             if (r.Error != null) { ScanSummary = r.Error; _main.SetStatus("Quét lỗi: " + r.Error); return; }
             _scan = r;
             foreach (var kv in det) _det[kv.Key] = kv.Value;
+            foreach (var kv in soat) _soatFile[kv.Key] = kv.Value;
             BuildTree(r);
+            SetSoatTong(soatTong);
+            RefreshSoat();
+            LogSoat();
             ScanSummary = $"{r.NTop} mục trong bảng · {r.Jobs.Count} mục in · {r.Files.Count} file chi tiết";
-            _main.SetStatus($"Quét xong ({sw.Elapsed.TotalSeconds.ToString("0.0", InAnG8.Core.VnSo.Vn)} s): " + ScanSummary);
+            _main.SetStatus($"Quét xong ({sw.Elapsed.TotalSeconds.ToString("0.0", InAnG8.Core.VnSo.Vn)} s): " + ScanSummary + SoatTomTat());
             UpdateSelSummary();
         }
         catch (Exception e) { ScanSummary = "Lỗi quét: " + e.Message; _main.AddLog("Quét LỖI: " + e); }
         finally { Busy = false; }
+    }
+
+    // ---- INAN-F27: soát trước khi in ----
+    void SetSoatTong(List<SoatMuc> l) { _soatTong = l; Raise(nameof(HasSoatTong)); Raise(nameof(SoatTongTitle)); Raise(nameof(SoatTongText)); }
+    /// <summary>Chỗ cần xem trên chính bảng tổng (STT nhảy, ô lỗi, số không khớp file chi tiết).</summary>
+    public bool HasSoatTong => _soatTong.Count > 0;
+    public string SoatTongTitle => $"Bảng tổng: {_soatTong.Count} chỗ cần xem";
+    public string SoatTongText => string.Join("\n", Preflight.Lines(_soatTong).Select(x => "• " + x));
+
+    void RefreshSoat() { foreach (var vm in AllItems()) RefreshSoat(vm); }
+    void RefreshSoat(TongItemVm vm)
+    {
+        if (_scan == null || !vm.HasLink) return;
+        var l = _soatTong.Where(m => m.Loai == SoatLoai.LinkLech && m.Row == vm.Item.DongBangTong).ToList();
+        if (vm.CanSel && _soatFile.TryGetValue(vm.FullPath, out var sf) && _det.TryGetValue(vm.FullPath, out var d))
+        {
+            int hm = _scan.Jobs.FirstOrDefault(j => j.Seq == vm.Seq)?.Hm ?? 0;
+            var on = vm.Sheets.Where(s => s.On && s.Exists).Select(s => d.Kind == 1 && s.Code == 6 ? 8 : s.Code).ToHashSet();
+            var n = _main.Names;
+            l.AddRange(sf.Where(m => on.Contains(m.Code) && (m.Hm == 0 || hm == 0 || m.Hm == hm)
+                && !(m.Loai == SoatLoai.TenDuAn && (n.AnDuAn || n.DuAn.Trim().Length > 0))
+                && !(m.Loai == SoatLoai.TenCongTrinh && (n.AnCongTrinh || n.CongTrinh.Trim().Length > 0))));
+        }
+        vm.SoatLines = Preflight.Lines(l);
+    }
+    string SoatTomTat()
+    {
+        int n = AllItems().Count(v => v.HasSoat);
+        return (HasSoatTong ? $" · bảng tổng {_soatTong.Count} chỗ cần xem" : "") + (n > 0 ? $" · {n} mục có chỗ cần xem" : "");
+    }
+    void LogSoat()
+    {
+        if (HasSoatTong) { _main.AddLog("⚠ " + SoatTongTitle); foreach (var x in Preflight.Lines(_soatTong)) _main.AddLog("      • " + x); }
+        foreach (var g in AllItems().Where(v => v.HasSoat).GroupBy(v => v.Source))
+        {
+            _main.AddLog($"⚠ {g.Key}: cần xem trước khi in");
+            foreach (var x in g.SelectMany(v => v.SoatLines).Distinct()) _main.AddLog("      • " + x);
+        }
     }
 
     void BuildTree(TongScanResult r)
@@ -282,6 +368,7 @@ public sealed class Tab2ViewModel : VmBase
         else if (d.Kind == 1) vm.HmText = "File 1 hạng mục: " + (d.HangMuc.Count > 0 ? d.HangMuc[0] : Path.GetFileNameWithoutExtension(it.DuongDan));
         else vm.HmText = hm > 0 && hm <= d.HangMuc.Count ? $"Hạng mục {hm}/{d.HangMuc.Count}: {d.HangMuc[hm - 1]}" : $"Cả file ({d.HangMuc.Count} hạng mục)";
         vm.CanSel = it.ChonSheetDuoc && d != null && d.Kind > 0;
+        vm.CotThem = d?.CotThem ?? Array.Empty<string>();
         if (!vm.CanSel) return;
         string tbName = d!.Kind == 2 ? (hm > 0 && hm <= d.HangMuc.Count ? d.HangMuc[hm - 1] : string.Join(" ", d.HangMuc.Where(DtWorkbook.HmIsTB)))
                                      : (d.HangMuc.Count > 0 ? d.HangMuc[0] : it.Ten);
@@ -292,12 +379,14 @@ public sealed class Tab2ViewModel : VmBase
             bool on = def.On && avail && (k != 6 || DtWorkbook.HmIsTB(tbName));
             vm.Sheets.Add(new SheetOption(k, SheetNames.SheetN[k], SheetNames.SheetNFull[k], avail, on, vm.SheetChanged));
         }
+        vm.RaisePhanKhai();
     }
 
     void OnDefaultsChanged()
     {
         if (_scan == null) return;
         foreach (var vm in AllItems()) { bool on = vm.On; InitItem(vm, _scan); vm.SetOnSilently(on); vm.PreviewStale = true; }
+        RefreshSoat();
         UpdateSelSummary();
     }
 
@@ -305,7 +394,7 @@ public sealed class Tab2ViewModel : VmBase
     public void ResetSelectedItem()
     {
         if (SelectedItem == null || _scan == null) return;
-        bool on = SelectedItem.On; InitItem(SelectedItem, _scan); SelectedItem.SetOnSilently(on); SelectedItem.PreviewStale = true;
+        bool on = SelectedItem.On; InitItem(SelectedItem, _scan); SelectedItem.SetOnSilently(on); SelectedItem.PreviewStale = true; RefreshSoat(SelectedItem);
     }
 
     /// <summary>Chép lựa chọn sheet + hướng của mục đang chọn sang mọi mục chọn sheet được (sheet nguồn không có thì bỏ).</summary>
@@ -324,7 +413,7 @@ public sealed class Tab2ViewModel : VmBase
                 var s = src.Sheets.First(x => x.Code == t.Code);
                 vm.Sheets.Add(new SheetOption(t.Code, t.Short, t.Label, t.Exists, s.On, vm.SheetChanged) { Ori = s.Ori });
             }
-            vm.PreviewStale = true; n++;
+            vm.PreviewStale = true; vm.RaisePhanKhai(); RefreshSoat(vm); n++;
         }
         _main.SetStatus($"Đã áp lựa chọn của mục {src.Seq} cho {n} mục khác.");
     }
@@ -345,6 +434,7 @@ public sealed class Tab2ViewModel : VmBase
     internal void OnItemChanged(TongItemVm vm)
     {
         if (_leafOf.TryGetValue(vm, out var leaf)) leaf.RaiseUp();
+        RefreshSoat(vm);
         UpdateSelSummary();
         if (vm == SelectedItem && vm.PreviewPdfs.Count > 0 && vm.PreviewStale) Preview.Banner = "Đã đổi lựa chọn – bấm Xem trước để cập nhật bản in.";
     }
@@ -357,12 +447,13 @@ public sealed class Tab2ViewModel : VmBase
         RaiseButtons();
     }
 
-    void MarkAllStale() { foreach (var i in AllItems()) i.PreviewStale = true; }
+    void MarkAllStale() { foreach (var i in AllItems()) { i.PreviewStale = true; i.RaisePhanKhai(); } }
 
     /// <summary>Đổi tên dự án / công trình chung: bản xem trước mọi mục hết hiệu lực.</summary>
     internal void NamesChanged()
     {
         MarkAllStale();
+        RefreshSoat();
         if (SelectedItem is { } vm && vm.PreviewPdfs.Count > 0) Preview.Banner = "Đã đổi tên trên bản in – bấm Xem trước mục để cập nhật.";
     }
 
@@ -402,6 +493,12 @@ public sealed class Tab2ViewModel : VmBase
             Paper = Paper,
             TenDuAn = _main.Names.DuAn.Trim(),
             TenCongTrinh = _main.Names.CongTrinh.Trim(),
+            AnDuAn = _main.Names.AnDuAn,
+            AnCongTrinh = _main.Names.AnCongTrinh,
+            TieuDeKL = _main.Names.TieuDeKL,
+            AnSoHM = _main.Names.AnSoHM,
+            CotThemCT = _main.Names.CotThemCT,
+            AnMaHieuCT = _main.Names.AnMaHieuCT,
         };
     }
 
@@ -466,6 +563,7 @@ public sealed class Tab2ViewModel : VmBase
                 vm.Status = j.Done ? "Đã xuất" : j.Skip ? "" : j.Note.Length > 0 ? "Lỗi: " + j.Note : vm.Status;
             }
             var msg = (res.Canceled ? "Đã dừng. " : "Hoàn tất. ") + $"{res.Exported} mục đã xuất"
+                      + (res.Warnings.Count(w => w.Contains(InAnG8.Core.Plan.HostLog.ClipPrefix)) is > 0 and var nCat ? $", {nCat} PDF còn chữ bị cắt (xem nhật ký)" : "")
                       + (res.Xls.Count > 0 ? $", lưu {res.Xls.Count} file Excel đã sửa" : "") + $" – {res.Elapsed.TotalSeconds:0} s.";
             _main.AddLog("===== " + msg + (ReportFile.Length > 0 ? "  Báo cáo: " + ReportFile : ""));
             _main.SetStatus(msg);

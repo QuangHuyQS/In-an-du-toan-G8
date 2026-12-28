@@ -20,11 +20,49 @@ switch (args.ElementAtOrDefault(0))
 {
     case "golden": return Golden(args[1], args.ElementAtOrDefault(2));
     case "lo": return Lo(args[1], args.ElementAtOrDefault(2));
+    case "an-ten": return AnTen(args[1], args[2], args.ElementAtOrDefault(3) ?? "excel");   // an-ten <file> <thư mục ra> [excel|lo]: INAN-F23 in gốc / ẩn dự án / ẩn công trình / ẩn cả hai
     case "luu-excel": return LuuExcel(args[1], args[2], args.ElementAtOrDefault(3) ?? "excel");   // luu-excel <file> <thư mục ra> [excel|lo]
+    case "in":   // in <file> <thư mục ra> [excel|lo] [sel1]: in 1 file như app (F24 giãn dòng; F25 bật, INAN_F25=0 thì tắt) + lưu Excel
+    {
+        bool f25 = Environment.GetEnvironmentVariable("INAN_F25") != "0";
+        var od = Path.GetFullPath(args[2]); Directory.CreateDirectory(od);
+        var (p, m) = new DuToanPlanner().Build(Path.GetFullPath(args[1]), new PlanSettings { OutFolder = od, TieuDeKL = f25, AnSoHM = f25, CotThemCT = Environment.GetEnvironmentVariable("INAN_F28") != "0", AnMaHieuCT = Environment.GetEnvironmentVariable("INAN_ANMA") == "1", Sel1 = args.ElementAtOrDefault(4) ?? "1,2,3,4,5", SelN = "6,1,2,3,4,5" });
+        if (p == null) { Console.WriteLine("KHÔNG LẬP ĐƯỢC: " + m); return 1; }
+        using IPrintHost h = args.ElementAtOrDefault(3) == "lo" ? new LibreHost() : new ExcelHost();
+        var r = h.Print(p, new PrintOptions(SaveXls: true));
+        Console.WriteLine($"ok={r.Ok} pdf={r.Pdfs.Count} {r.Elapsed.TotalSeconds:0.0}s {r.UserMessage}");
+        foreach (var w in r.Warnings) Console.WriteLine("  " + w);
+        return r.Ok ? 0 : 1;
+    }
+    case "soat-truoc":   // soat-truoc <file dự toán | thư mục…>: INAN-F27 các chỗ cần xem trước khi in
+        foreach (var f in args.Skip(1).SelectMany(a => Directory.Exists(a) ? Directory.GetFiles(a, "*.xls*", SearchOption.AllDirectories) : new[] { a }).Where(f => !Path.GetFileName(f).StartsWith("~$")))
+        {
+            try
+            {
+                var full = Path.GetFullPath(f); var sw = Stopwatch.StartNew();
+                var w = InAnG8.Core.Detect.DtWorkbook.Open(full); var d = InAnG8.Core.Detect.DuToanDetector.Detect(w);
+                long t0 = sw.ElapsedMilliseconds; var l = InAnG8.Core.Check.Preflight.Run(w, d);
+                Console.WriteLine($"{Path.GetFileName(f)}: loai {d.Kind}, {l.Count} cho, mo {t0} ms + soat {sw.ElapsedMilliseconds - t0} ms");
+                foreach (var x in l) Console.WriteLine($"   [{x.Loai}] {x.Sheet}: {x.Text}");
+            }
+            catch (Exception e) { Console.WriteLine($"{Path.GetFileName(f)}: LOI {e.GetType().Name} {e.Message}"); }
+        }
+        return 0;
+    case "soat-tong":   // soat-tong <file tổng> [sheet]: INAN-F27; chỉ mở file chi tiết cùng cây thư mục với file tổng
+    {
+        var full = Path.GetFullPath(args[1]); var dir = Path.GetDirectoryName(full)! + Path.DirectorySeparatorChar;
+        var ca = new TongBookCache(p => p.StartsWith(dir, StringComparison.OrdinalIgnoreCase));
+        foreach (var sh in args.Length > 2 ? new[] { args[2] } : ca.Get(full)!.Sheets.Select(x => x.SheetName).ToArray())
+            foreach (var x in InAnG8.Core.Check.Preflight.RunTong(ca, full, sh)) Console.WriteLine($"   [{x.Loai}] {x.Sheet}: {x.Text}");
+        return 0;
+    }
+    case "soat":   // soat <pdf…>: các ô bị cắt chữ
+        foreach (var f in args.Skip(1)) { var c = PdfClipAudit.Scan(f); Console.WriteLine($"{Path.GetFileName(f)}: {c.Count}"); foreach (var x in c) Console.WriteLine($"  tr {x.Page} cao {x.H:0.0} cần {x.NeedH:0.0} lòi {x.Over:0.00} «{x.Text}»"); }
+        return 0;
     case "plan":
     {
         var s = args.Length > 2 ? TS(args[2], Path.GetDirectoryName(args[1])!) : new PlanSettings();
-        var (p, m) = new DuToanPlanner().Build(args[1], s);
+        var (p, m) = new DuToanPlanner().Build(args[1], s with { CotThemCT = Environment.GetEnvironmentVariable("INAN_F28") != "0" });
         Console.WriteLine(p?.ToJson() ?? m);
         return p == null ? 1 : 0;
     }
@@ -36,18 +74,19 @@ switch (args.ElementAtOrDefault(0))
     case "ngam": return Ngam(args[1], int.Parse(args[2]), args.ElementAtOrDefault(3) ?? "thuong");
     case "ngam-lo": return NgamLo(args[1], int.Parse(args[2]), args.ElementAtOrDefault(3) ?? "thuong");
     case "golden-tong": return GoldenTong(args[1], args.ElementAtOrDefault(2));
-    case "tong-one":   // tong-one <bộ> <seq>: xem trước 1 mục file tổng (APP_TongOne) → tmp/p1_out_tong/<bộ>_one
+    case "tong-one":   // tong-one <bộ> <seq> [goc|an_da|an_ct|an_ca2|kl]: xem trước 1 mục file tổng (APP_TongOne) → tmp/p1_out_tong/<bộ>_one[/<an>]
     {
         var gDir = Path.Combine(tmp, "golden_out_tong", args[1]);
         var ts = File.ReadAllLines(Path.Combine(gDir, "tham_so.txt")).Where(l => l.Contains('='))
             .ToDictionary(l => l[..l.IndexOf('=')], l => l[(l.IndexOf('=') + 1)..]);
         var inDir = Path.Combine(tmp, "golden_in", args[1]);
-        var od = Path.Combine(tmp, "p1_out_tong", args[1] + "_one");
+        var an = args.ElementAtOrDefault(3) ?? "";   // INAN-F23
+        var od = Path.Combine(tmp, "p1_out_tong", args[1] + "_one", an);
         if (Directory.Exists(od)) Directory.Delete(od, true);
         using var host = new ExcelHost();
         var r = TongPrinter.RunOne(Path.Combine(inDir, Path.GetFileName(ts["sum"])), int.Parse(args[2]),
             new TongOptions { SheetName = ts["sheet"], OutFolder = od, CanOpen = p => p.StartsWith(inDir, StringComparison.OrdinalIgnoreCase) },
-            new TongPrintSettings { Sel1 = ts["sel1"], SelN = ts["selN"] }, host, null, new SyncProgress(Console.WriteLine));
+            new TongPrintSettings { Sel1 = an == "kl" ? "4" : ts["sel1"], SelN = an == "kl" ? "4" : ts["selN"], TieuDeKL = an == "kl", AnSoHM = an == "kl", AnDuAn = an is "an_da" or "an_ca2", AnCongTrinh = an is "an_ct" or "an_ca2" }, host, null, new SyncProgress(Console.WriteLine));
         Console.WriteLine($"{r.Exported} mục đã xuất, {r.Elapsed.TotalSeconds:0} s");
         foreach (var p in Directory.GetFiles(od, "*.pdf", SearchOption.AllDirectories)) Console.WriteLine("  " + Path.GetRelativePath(od, p));
         return 0;
@@ -400,6 +439,26 @@ static int LuuExcel(string src, string outDir, string hostName)
     }
     if ((r.Xls?.Count ?? 0) != r.Pdfs.Count) { bad++; Console.WriteLine("SAI: số file Excel khác số PDF"); }
     Console.WriteLine(bad == 0 ? "KẾT QUẢ: ĐẠT" : "KẾT QUẢ: " + bad + " lỗi");
+    return bad == 0 ? 0 : 1;
+}
+
+/// <summary>INAN-F23: in 1 file 4 lượt (gốc, ẩn dự án, ẩn công trình, ẩn cả hai) vào 4 thư mục con – so chữ PDF bằng tools\so_an_ten.py.</summary>
+static int AnTen(string src, string outDir, string hostName)
+{
+    src = Path.GetFullPath(src); outDir = Path.GetFullPath(outDir);
+    int bad = 0;
+    foreach (var (sub, da, ct) in new[] { ("goc", false, false), ("an_da", true, false), ("an_ct", false, true), ("an_ca2", true, true) })
+    {
+        var od = Path.Combine(outDir, sub); Directory.CreateDirectory(od);
+        var s = new PlanSettings { OutFolder = od, AnDuAn = da, AnCongTrinh = ct };
+        var (plan, msg) = new DuToanPlanner().Build(src, s);
+        if (plan == null) { Console.WriteLine("KHÔNG LẬP ĐƯỢC KẾ HOẠCH: " + msg); return 1; }
+        int nOps = plan.Steps.Concat(plan.Pdfs.SelectMany(j => j.Steps)).OfType<SetRowsHidden>().Count(o => o.From == "TongHideNamesWs");
+        using IPrintHost host = hostName == "lo" ? new LibreHost() : new ExcelHost();
+        var r = host.Print(plan, new PrintOptions());
+        if (!r.Ok) bad++;
+        Console.WriteLine($"{sub}: {host.Name} ok={r.Ok} pdf={r.Pdfs.Count} thao tác ẩn tên={nOps} {r.Elapsed.TotalSeconds:0.0}s {r.UserMessage}");
+    }
     return bad == 0 ? 0 : 1;
 }
 

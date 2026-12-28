@@ -31,6 +31,8 @@ URL = {'Apache-2.0': 'https://www.apache.org/licenses/LICENSE-2.0',
        'LGPL-3.0-only': 'https://www.gnu.org/licenses/lgpl-3.0.txt (kèm https://www.gnu.org/licenses/gpl-3.0.txt)',
        'MIT': 'https://opensource.org/license/mit'}
 
+# toàn văn LGPL-3.0 (+ GPL-3.0) lấy từ SPDX license-list-data, cất trong repo
+LGPL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'installer', 'giay_phep', 'LGPL-3.0.txt')
 apache_text = None
 lines, copied, need = [], 0, set()
 for p in pkgs:
@@ -65,9 +67,15 @@ with open(os.path.join(out, 'THIRD_PARTY_NOTICES.txt'), 'w', encoding='utf-8-sig
     fo.write('\n'.join(lines) + '\n\n')
     fo.write('Thư viện LGPL (NSax) được nạp dạng tệp DLL riêng (NSax.dll); người dùng có thể thay bằng bản khác tương thích.\n'
              'Mã nguồn NSax: https://github.com/antony-liu/NSax\n')
+    if any(p.lower().startswith('sixlabors.imagesharp/') and not p.split('/')[1].startswith(('1.', '2.')) for p in pkgs):
+        fo.write('SixLabors.ImageSharp 3.x trở lên theo Six Labors Split License: phần mềm này dùng theo nhánh Apache License 2.0 '
+                 '(cá nhân, doanh thu dưới 1 triệu USD/năm) – xem SixLabors.ImageSharp-LICENSE.txt.\n')
     fo.write('\n' + '=' * 78 + '\nMIT (áp cho các gói ghi MIT; dòng «Copyright» là dòng bản quyền của từng gói ở danh sách trên)\n' + '=' * 78 + '\n' + MIT + '\n')
     for k in sorted(x for x in need if x and x != 'MIT'):
         fo.write('\n' + '=' * 78 + f'\n{k}\n' + '=' * 78 + '\n')
         if k == 'Apache-2.0' and apache_text: fo.write(apache_text + '\n')
+        elif k.startswith('LGPL-3.0') and os.path.exists(LGPL):
+            fo.write(open(LGPL, encoding='utf-8').read() + '\n')   # SPDX: LGPL-3.0 kèm toàn văn GPL-3.0 ở cuối
+            shutil.copyfile(LGPL, os.path.join(out, 'LGPL-3.0.txt')); copied += 1
         else: fo.write(f'Toàn văn: {URL.get(k, "xem trang gói")}\n')
 print(f'{len(lines)} goi, chep {copied} tep giay phep -> {out}')
