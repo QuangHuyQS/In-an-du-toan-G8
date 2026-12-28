@@ -67,6 +67,12 @@ public sealed class ExcelHost : IPrintHost
         catch (Exception e)
         {
             warn.Add(e.ToString());
+            if (_s is { DaChet: true })   // INAN-F30: Excel ngầm sập → bỏ phiên hỏng, file sau mở Excel mới
+            {
+                try { _s.Dispose(); } catch { }
+                _s = null;
+                return new HostResult(false, pdfs, warn, "Excel chạy ngầm bị sập giữa lúc in. In lại file này, hoặc đổi sang LibreOffice ở nút «Đang dùng».", sw.Elapsed, xls);
+            }
             return new HostResult(false, pdfs, warn, "Excel báo lỗi khi in: " + e.Message, sw.Elapsed, xls);
         }
     }

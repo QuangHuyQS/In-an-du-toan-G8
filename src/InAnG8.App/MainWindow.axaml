@@ -197,6 +197,7 @@
                                 <MenuItem Header="Xem video hướng dẫn" Command="{Binding OpenVideo}" IsVisible="{Binding HasVideo}"/>
                                 <Separator/>
                                 <MenuItem Header="Bố cục mặc định" Click="OnResetLayoutClick"/>
+                                <MenuItem Header="Mở thư mục nhật ký lỗi" Command="{Binding OpenLogFolder}"/>
                                 <Separator/>
                                 <MenuItem Header="{Binding CopyrightText}" IsEnabled="False"/>
                             </MenuFlyout>

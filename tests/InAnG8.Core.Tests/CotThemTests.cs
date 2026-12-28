@@ -79,4 +79,54 @@ public class CotThemTests
         Assert.Equal(goc.Concat(new[] { 17, 18 }), Hien(ws, new PlanSettings { CotThemCT = true }));
         Assert.Equal(goc.Where(c => c != 5).Concat(new[] { 17, 18 }), Hien(ws, new PlanSettings { CotThemCT = true, AnMaHieuCT = true }));
     }
+
+    // ---- INAN-F31 ----
+    static List<PlanOp> Thu(Action<ISheet> sua, PlanSettings? s = null)
+    {
+        var ws = Wb().GetSheetAt(0); ws.SetColumnWidth(4, 45 * 256); O(ws, 8, 5, "AF.61110"); O(ws, 9, 5, "CBG T5/2026-Tr189"); sua(ws);
+        var p = Path.Combine(Path.GetTempPath(), "inan_f31_" + Guid.NewGuid().ToString("N") + ".xls");
+        using (var fs = File.Create(p)) ws.Workbook.Write(fs);
+        try
+        {
+            var m = new PlanModel(DtWorkbook.Open(p)); var ops = new List<PlanOp>(); m.Sink = ops;
+            var l = CtCot.ThuCotMa(m, m.Sheets[0], s ?? new PlanSettings()); CtCot.GianDongMa(m, m.Sheets[0], l, (1, 1, 50, 16));
+            return ops;
+        }
+        finally { File.Delete(p); }
+    }
+
+    [Fact] public void MaThuong_KhongPhatThaoTac() => Assert.Empty(Thu(ws => ws.SetColumnWidth(4, 14 * 256)));
+
+    [Fact]
+    public void CotMaRongSan_VeDoRongThuong() => Assert.Equal(13, Assert.IsType<SetColWidth>(Assert.Single(Thu(_ => { }))).Width);
+
+    [Fact]
+    public void ChuDaiTrongCotMa_XuongDong_ThuCot()
+    {
+        var ops = Thu(ws => O(ws, 20, 5, "Ghi chú dài nằm lẫn trong cột mã hiệu"));
+        Assert.True(Assert.Single(ops.OfType<SetAlign>()).Wrap);
+        Assert.Equal(18, Assert.Single(ops.OfType<SetColWidth>()).Width);
+        Assert.Equal("20:20", Assert.Single(ops.OfType<HostAutoFitRows>()).Rows);
+    }
+
+    [Fact]
+    public void ChuDaiDinhLien_CotVanThuong() =>   // ô thật 28/12: 37 ký tự không dấu cách; 18 = mã 17 ký tự không xuống dòng ở O9 + 1
+        Assert.Equal(18, Assert.Single(Thu(ws => O(ws, 20, 5, "Th.amkhảoCBGtỉnhTháiNguyêntháng2/2025")).OfType<SetColWidth>()).Width);
+
+    [Fact]
+    public void AnCotMa_ThiThoi() => Assert.Empty(Thu(ws => O(ws, 20, 5, "Ghi chú dài nằm lẫn trong cột mã hiệu"), new PlanSettings { AnMaHieuCT = true }));
+
+    [Fact]
+    public void TieuDeP_Dai_GiuDoRong()
+    {
+        var ws = Wb().GetSheetAt(0); Assert.False(CtCot.GiuRongP(ws, 16)); Assert.True(CtCot.GiuRongP(ws, 18));
+        O(ws, 4, 16, "Khối lượng thẩm định TKKT ngày 9/7/2026"); Assert.True(CtCot.GiuRongP(ws, 16));
+    }
+
+    // ---- INAN-F32 ----
+    [Theory]
+    [InlineData("Khối lượng", 80, 1)]
+    [InlineData("Khối lượng", 45, 2)]
+    [InlineData("Khối lượng phân khai theo thi công TKKT ngày 9/7/2026", 58, 6)]
+    public void SoDongTieuDe(string t, double w, int n) => Assert.InRange(CtCot.SoDong(t, w, 11), n, n + 1);
 }

@@ -1,7 +1,7 @@
 ﻿# Đóng gói bộ cài In ấn G8 bản 8: publish tự chứa win-x64 → nén video H.264 → Inno Setup.
 # Chạy: powershell -ExecutionPolicy Bypass -File installer\dong_goi.ps1 [-Video <mp4 gốc>]
 # Ra:   dist\InAnG8_CaiDat_<phiên bản>.exe
-param([string]$Video = "")
+param([string]$Video = "", [int]$Lan = 0)   # -Lan 2: bản thứ 2 trong ngày → 8.yy.MMdd.2
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -14,6 +14,7 @@ if (-not $iscc) { throw "Chưa có Inno Setup 6 (winget install JRSoftware.InnoS
 $d = Get-Date
 $ver = "8.{0}.{1}" -f [int]$d.ToString("yy"), [int]$d.ToString("MMdd")
 $label = "8." + $d.ToString("yy") + "." + $d.ToString("MMdd")
+if ($Lan -gt 1) { $ver += ".$Lan"; $label += ".$Lan" }
 
 # 1. app tự chứa (không cần cài .NET), ghi phiên bản vào app (màn chào hiện «Bản 8.yy.MMdd»)
 if (Test-Path dist\app) { Remove-Item dist\app -Recurse -Force }

@@ -15,6 +15,16 @@ internal sealed class ExcelSession : IDisposable
     IntPtr _job;
 
     public int Pid => _pid;
+    /// <summary>Excel của phiên này đã thoát / sập (chờ tối đa 2 s vì trình báo lỗi giữ tiến trình một lúc).</summary>
+    public bool DaChet
+    {
+        get
+        {
+            try { using var p = System.Diagnostics.Process.GetProcessById(_pid); return p.WaitForExit(2000); }
+            catch (ArgumentException) { return true; }
+            catch { return false; }
+        }
+    }
 
     public ExcelSession()
     {

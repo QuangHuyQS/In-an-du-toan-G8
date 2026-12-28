@@ -15,6 +15,8 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            // INAN-F30: lỗi trên luồng giao diện → ghi nhật ký, app chạy tiếp
+            Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (_, e) => { Services.NhatKyFile.Ghi("!! Lỗi giao diện: " + e.Exception); e.Handled = true; };
             desktop.MainWindow = new MainWindow();
         }
 

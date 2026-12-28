@@ -73,7 +73,7 @@ public sealed class MainViewModel : VmBase, IDisposable
         get
         {
             var v = typeof(MainViewModel).Assembly.GetName().Version;
-            return v is { Major: 8, Minor: > 0 } ? $"Bản {v.Major}.{v.Minor}.{v.Build}" : "Bản 8 (dev)";
+            return v is { Major: 8, Minor: > 0 } ? $"Bản {v.Major}.{v.Minor}.{v.Build}" + (v.Revision > 0 ? "." + v.Revision : "") : "Bản 8 (dev)";
         }
     }
 
@@ -217,10 +217,12 @@ public sealed class MainViewModel : VmBase, IDisposable
     public void ClearLog() => Log.Clear();
 
     internal void SetStatus(string s) { Status = s; AddLog(s); }
-    internal void SetStatusOnly(string s) => Status = s;
+    internal void SetStatusOnly(string s) { Status = s; Services.NhatKyFile.Ghi(s); }
+    /// <summary>Menu «?»: mở thư mục nhật ký lỗi để gửi khi cần xem lỗi.</summary>
+    public void OpenLogFolder() { Services.NhatKyFile.Ghi("Mở thư mục nhật ký"); OpenFolder(Services.NhatKyFile.Dir); }
     internal void AddLog(string s)
     {
-        foreach (var line in s.Replace("\r", "").Split('\n')) Log.Add(DateTime.Now.ToString("HH:mm:ss ") + line);
+        foreach (var line in s.Replace("\r", "").Split('\n')) { Log.Add(DateTime.Now.ToString("HH:mm:ss ") + line); Services.NhatKyFile.Ghi(line); }
         while (Log.Count > 5000) Log.RemoveAt(0);
     }
     internal void BeginProgress(int max) { ProgressMax = Math.Max(1, max); Progress = 0; ProgressVisible = true; LogVisible = true; }

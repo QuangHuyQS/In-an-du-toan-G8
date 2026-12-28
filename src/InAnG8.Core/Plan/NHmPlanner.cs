@@ -394,7 +394,7 @@ internal sealed class NHmPlanner
             switch (idx)
             {
                 case 2: Proc71.RefreshTwoRowHeaderMerge(_m, ws, titleRow, titleRow2, 1, 12, new[] { 6, 8, 9, 11 }); break;
-                case 4: CtCot.GopTieuDe(_m, ws, titleRow, titleRow2); break;
+                case 4: CtCot.GopTieuDe(_m, ws, titleRow, titleRow2); CtCot.CaoTieuDe(_m, ws, _s, titleRow, titleRow2); break;
                 case 6: Proc71.RefreshTwoRowHeaderMerge(_m, ws, titleRow, titleRow2, 1, 10, new[] { 7, 8 }); break;
             }
 
@@ -499,8 +499,10 @@ internal sealed class NHmPlanner
             case 4:
                 // CTCapDanhMuc: độ rộng cột F lúc này có thể đã bị HM trước nới (FixHashCells) → host đo
                 _m.Emit(new HostProc { Sheet = nm, Name = "CTCapDanhMuc", From = "CTCapDanhMuc" });
+                var dai = CtCot.ThuCotMa(_m, ws, _s);
                 Fit("K:L");
                 Proc71.CTWrapDanhMuc(_m, ws, pa);
+                CtCot.GianDongMa(_m, ws, dai, pa);
                 break;
             case 5: Fit("F:F"); Proc71.GiaThangWrapGhiChu(_m, ws); break;
             case 6: Fit("D:J"); break;

@@ -9,6 +9,14 @@ Bản viết lại hoàn toàn của In ấn G8 7.1: app riêng, không cần m�
 
 Gỡ: Settings → Apps → «In ấn dự toán G8 – bản 8».
 
+### Sửa trong 8.26.1228.5 (so với 8.26.1228)
+- **Không dùng card màn hình**: app và LibreOffice chạy ngầm vẽ bằng CPU, tránh lỗi driver làm nháy màn hình khi đang in.
+- **Excel chạy ngầm bị sập** thì app báo rõ, các file sau vẫn in tiếp.
+- **Nhật ký lỗi** lưu ra tệp trên máy: menu «?» → «Mở thư mục nhật ký lỗi».
+- Cột «Mã hiệu công tác» không còn bị giãn rộng khi có chữ dài (kể cả viết dính liền) nằm lẫn trong cột.
+- Tiêu đề cột khối lượng phân khai dài được in đủ chữ.
+- In bằng Excel: không còn cắt mép trên ở ô tên công tác có dòng trống thừa và ở dòng rất cao.
+
 ### Có gì mới trong 8.26.1228 (so với 8.26.1208)
 - **In khối lượng phân khai**: sheet Công trình có chèn thêm cột (vd khối lượng phân khai, khối lượng còn lại) thì app tự nhận và in kèm; có ô «Chỉ in bảng này» và «Ẩn cột Mã hiệu công tác».
 - **Không mất chữ**: sau khi in, app soát từng ô trên PDF, ô nào bị cắt chữ thì giãn dòng và in lại.

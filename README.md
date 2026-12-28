@@ -8,7 +8,7 @@ Bản 8 viết lại hoàn toàn bản 7.1: app riêng, không cần mở Excel 
 
 ## Tải và cài
 
-1. **[⬇ Tải bộ cài InAnG8_CaiDat_8.26.1228.exe](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/download/v8.26.1228/InAnG8_CaiDat_8.26.1228.exe)** (56,2 MB).
+1. **[⬇ Tải bộ cài InAnG8_CaiDat_8.26.1228.5.exe](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/download/v8.26.1228.5/InAnG8_CaiDat_8.26.1228.5.exe)** (56,2 MB).
    Releases không phải thư mục trong cây mã: trên trang repo nó nằm ở **cột bên phải** (mục «Releases»),
    hoặc mở thẳng [trang phát hành](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/latest).
 2. Chạy, bấm **Cài đặt**. Không cần quyền quản trị, không cần chọn gì thêm.

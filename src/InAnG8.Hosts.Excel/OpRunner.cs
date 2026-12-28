@@ -338,6 +338,7 @@ internal sealed class OpRunner(dynamic app, dynamic wb, List<string> warn)
             string pa = ws.PageSetup.PrintArea;
             dynamic rg = string.IsNullOrEmpty(pa) ? ws.UsedRange : ws.Range[pa];
             var add = new SortedDictionary<int, double>();   // dòng → chiều cao cần thêm
+            var trim = new SortedSet<int>();                 // dòng có ô vừa bỏ dấu xuống dòng thừa
             foreach (dynamic ar in rg.Areas)
             {
                 int r0 = ar.Row, c0 = ar.Column;
@@ -357,6 +358,12 @@ internal sealed class OpRunner(dynamic app, dynamic wb, List<string> warn)
                         dynamic box = (bool)cell.MergeCells ? cell.MergeArea : cell;
                         double h = box.Height, w = box.Width;
                         if (h <= 0 || w <= 0) continue;   // dòng / cột ẩn
+                        // INAN-F32: dấu xuống dòng thừa ở cuối ô thành dòng trống, chữ canh giữa bị đẩy lên mép trên → canh lên trên
+                        // (dòng trống nằm dưới), không sửa chữ / công thức trong ô
+                        if (s.TrimEnd() is { Length: > 0 } gon && s[gon.Length..].Contains('\n') && (object)cell.VerticalAlignment is not -4160)
+                        {
+                            try { box.VerticalAlignment = -4160; trim.Add(r); } catch { }
+                        }
                         foreach (var k in hit)
                         {
                             // khung chữ trên PDF nhỏ hơn ô ~1 điểm mỗi chiều; ô không xuống dòng thì khung có thể tràn sang ô bên → tỉ lệ lấy theo cao
@@ -364,7 +371,8 @@ internal sealed class OpRunner(dynamic app, dynamic wb, List<string> warn)
                             bool wrap = (object)cell.WrapText is true;
                             double sh = wrap ? (k.W + Vien) / w : (k.H + Vien) / h;
                             if (sh is < 0.08 or > 1.3) continue;
-                            if (Math.Abs(k.H + Vien - sh * h) > 2) continue;   // chữ giống nhưng khung khác → ô khác
+                            // chữ giống nhưng khung khác → ô khác; dòng cao thì sai số tỉ lệ cũng lớn theo (INAN-F32)
+                            if (Math.Abs(k.H + Vien - sh * h) > Math.Max(2, 0.03 * k.H)) continue;
                             int last = (int)box.Row + (int)box.Rows.Count - 1;
                             while (last > (int)box.Row && (bool)ws.Rows[last].Hidden) last--;
                             double them = (k.NeedH + Vien) / sh - h + 0.5;
@@ -372,7 +380,9 @@ internal sealed class OpRunner(dynamic app, dynamic wb, List<string> warn)
                         }
                     }
             }
-            if (add.Count == 0) continue;
+            if (trim.Count > 0) warn.Add($"Chống mất chữ [{name}]: canh trên ô có dòng trống thừa, dòng " + string.Join(", ", trim));
+            foreach (int r in trim) add.Remove(r);           // canh trên thường là đủ chỗ; còn thiếu thì lần soát sau giãn tiếp
+            if (add.Count == 0) { if (trim.Count > 0) touched.Add(name); continue; }
             foreach (var (r, t) in add) ws.Rows[r].RowHeight = Math.Min(409, (double)ws.Rows[r].RowHeight + t);
             touched.Add(name);
             warn.Add($"Chống mất chữ [{name}]: giãn dòng " + string.Join(", ", add.Keys));

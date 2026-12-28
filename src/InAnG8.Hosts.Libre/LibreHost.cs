@@ -73,6 +73,8 @@ public sealed class LibreHost : IPrintHost
             UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true,
         };
+        // INAN-F30: không dùng card màn hình (Vulkan / OpenCL) – driver yếu có thể sập lúc đang in
+        psi.Environment["SAL_SKIA"] = "raster"; psi.Environment["SAL_DISABLE_OPENCL"] = "1";
         psi.Environment["INAN_LO_FONTDIR"] = Path.Combine(user, "fonts");
         foreach (var a in new[] { "--headless", "--invisible", "--nologo", "--norestore", "--nodefault", "--nolockcheck",
                      "-env:UserInstallation=" + new Uri(_profile).AbsoluteUri,

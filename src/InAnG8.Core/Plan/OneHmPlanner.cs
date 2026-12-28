@@ -147,6 +147,7 @@ internal sealed class OneHmPlanner
             case 4:   // hiện A, E, F:L, O:P (ẩn A..AM rồi mở lại)
                 CtCot.AnHien(_m, ws, _s, F);
                 CtCot.GopTieuDe(_m, ws, 4, 5);
+                CtCot.CaoTieuDe(_m, ws, _s, 4, 5, rongMin: 12);
                 break;
             case 5:
                 _m.SetColsHidden(ws, 5, 5, true, F);                       // E
@@ -274,13 +275,15 @@ internal sealed class OneHmPlanner
             case 4:
                 // CTCapDanhMuc: cột F (Danh mục công tác) > 60 → 40. Độ rộng F lúc này = độ rộng trong file (chưa bước nào đổi).
                 if (PlanModel.ColWidth(ws, 6) > 60) _m.SetColWidth(ws, 6, 6, 40, "CTCapDanhMuc");
-                if (!_s.AnMaHieuCT) Fit("E:E");
+                var dai = CtCot.ThuCotMa(_m, ws, _s);
+                if (!_s.AnMaHieuCT && dai.Count == 0) Fit("E:E");
                 Fit("G:L");
                 CTWrapDanhMuc(ws);
-                Fit(_pa[ws].C2 > CtCot.CotKL ? "O:O" : "O:P");   // có cột thêm: tiêu đề P thường dài → giữ độ rộng trong file
+                Fit(CtCot.GiuRongP(ws, _pa[ws].C2) ? "O:O" : "O:P");   // tiêu đề P dài → giữ độ rộng trong file
                 Min("P", 15); Min("O", 13);
                 for (int c = CtCot.CotKL + 1; c <= _pa[ws].C2; c++)   // cột thêm: giữ độ rộng trong file, tối thiểu 12
                     if (!ws.IsColumnHidden(c - 1)) Min(Vba71.ColL(c), 12);
+                CtCot.GianDongMa(_m, ws, dai, _pa[ws]);
                 break;
             case 5: Fit("F:F"); GiaThangWrapGhiChu(ws); break;
             case 6: Fit("G:S"); break;
