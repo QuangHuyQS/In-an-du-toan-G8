@@ -3,6 +3,7 @@
     <Project Path="src/InAnG8.App/InAnG8.App.csproj" />
     <Project Path="src/InAnG8.Core/InAnG8.Core.csproj" />
     <Project Path="src/InAnG8.Hosts.Excel/InAnG8.Hosts.Excel.csproj" />
+    <Project Path="src/InAnG8.Lenh/InAnG8.Lenh.csproj" />
     <Project Path="src/InAnG8.Hosts.Libre/InAnG8.Hosts.Libre.csproj" />
     <Project Path="src/InAnG8.Preview/InAnG8.Preview.csproj" />
   </Folder>

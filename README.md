@@ -8,7 +8,7 @@ Bản 8 viết lại hoàn toàn bản 7.1: app riêng, không cần mở Excel 
 
 ## Tải và cài
 
-1. **[⬇ Tải bộ cài InAnG8_CaiDat_8.26.1228.5.exe](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/download/v8.26.1228.5/InAnG8_CaiDat_8.26.1228.5.exe)** (56,2 MB).
+1. **[⬇ Tải bộ cài InAnG8_CaiDat_8.26.1231.exe](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/download/v8.26.1231/InAnG8_CaiDat_8.26.1231.exe)** (56,2 MB).
    Releases không phải thư mục trong cây mã: trên trang repo nó nằm ở **cột bên phải** (mục «Releases»),
    hoặc mở thẳng [trang phát hành](https://github.com/QuangHuyQS/In-an-du-toan-G8/releases/latest).
 2. Chạy, bấm **Cài đặt**. Không cần quyền quản trị, không cần chọn gì thêm.
@@ -35,6 +35,7 @@ Yêu cầu: Windows 10/11 64-bit, có Microsoft Excel hoặc LibreOffice (máy c
 - **Bảng khối lượng**: sheet Công trình ghi «BẢNG KHỐI LƯỢNG…» thay «BẢNG DỰ TOÁN…», ẩn con số ở dòng hạng mục (tắt được).
 - **Ẩn dòng** Tên dự án / Tên công trình khi in.
 - **Lưu file Excel đã sửa khi in**: mỗi PDF kèm một bản Excel đúng như lúc in (đã đổi tên, đã dàn trang), chọn được nơi lưu; file gốc không đổi.
+- **In bằng dòng lệnh** `inang8.exe` (nằm trong thư mục cài), kèm hướng dẫn cho **Claude Code**: tích ô «Chép hướng dẫn cho Claude Code» ở trang cuối bộ cài, rồi nói với Claude «in thư mục dự toán này ra PDF».
 - Các vùng kéo giãn được và nhớ bố cục; màn chào, phím tắt, nhật ký, nút Dừng.
 
 ## Mã nguồn
@@ -48,6 +49,7 @@ Yêu cầu: Windows 10/11 64-bit, có Microsoft Excel hoặc LibreOffice (máy c
 | `src/InAnG8.Hosts.Libre` | In qua LibreOffice (UNO, `py/inan_lo.py`), phông `InAnG8 Narrow` (OFL) |
 | `src/InAnG8.Preview` | Xem trước PDF |
 | `src/InAnG8.App` | Giao diện |
+| `src/InAnG8.Lenh` | Công cụ dòng lệnh `inang8.exe` và hướng dẫn cho Claude Code |
 | `tests/`, `tools/golden/` | Đối chiếu kết quả in (cần bộ file thử riêng, không kèm trong repo) |
 | `installer/` | Đóng gói bộ cài (Inno Setup): `installer\dong_goi.ps1` |
 | `docs/lech_co_chu_y.md` | Các chỗ lệch có chủ ý so với 7.1 |

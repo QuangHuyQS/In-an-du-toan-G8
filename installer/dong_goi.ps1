@@ -18,6 +18,9 @@ if ($Lan -gt 1) { $ver += ".$Lan"; $label += ".$Lan" }
 
 # 1. app tự chứa (không cần cài .NET), ghi phiên bản vào app (màn chào hiện «Bản 8.yy.MMdd»)
 if (Test-Path dist\app) { Remove-Item dist\app -Recurse -Force }
+# công cụ dòng lệnh inang8.exe + skill cho Claude Code (INAN-F33): publish trước, app chép đè sau (cùng bộ .NET)
+dotnet publish src\InAnG8.Lenh -c Release -r win-x64 --self-contained true -o dist\app -v q "-p:Version=$ver"
+if ($LASTEXITCODE -ne 0) { throw "publish inang8 lỗi" }
 dotnet publish src\InAnG8.App -c Release -r win-x64 --self-contained true -o dist\app -v q "-p:Version=$ver"
 if ($LASTEXITCODE -ne 0) { throw "publish lỗi" }
 # giấy phép: LICENSE của phần mềm + giấy phép thư viện bên thứ ba vào dist\app\Licenses

@@ -309,7 +309,7 @@ internal sealed class OpRunner(dynamic app, dynamic wb, List<string> warn)
         for (int lan = 0; lan < 3 && clipped.Count > 0; lan++)
         {
             ct.ThrowIfCancellationRequested();
-            var touched = GrowClipped(sheets, clipped);
+            var touched = GrowClipped(sheets, clipped, lan);
             if (touched.Count == 0) break;
             foreach (var n in touched)
             {
@@ -328,7 +328,7 @@ internal sealed class OpRunner(dynamic app, dynamic wb, List<string> warn)
     }
 
     /// <summary>Tìm ô Excel ứng với từng ô bị cắt trên PDF (cùng chữ, cùng tỉ lệ khung) rồi giãn dòng cho đủ. Trả các sheet đã giãn.</summary>
-    List<string> GrowClipped(List<string> sheets, List<ClippedCell> clipped)
+    List<string> GrowClipped(List<string> sheets, List<ClippedCell> clipped, int lan)
     {
         var want = clipped.GroupBy(c => PdfClipAudit.Key(c.Text)).Where(g => g.Key.Length > 0).ToDictionary(g => g.Key, g => g.ToList());
         var touched = new List<string>();
@@ -371,11 +371,14 @@ internal sealed class OpRunner(dynamic app, dynamic wb, List<string> warn)
                             bool wrap = (object)cell.WrapText is true;
                             double sh = wrap ? (k.W + Vien) / w : (k.H + Vien) / h;
                             if (sh is < 0.08 or > 1.3) continue;
-                            // chữ giống nhưng khung khác → ô khác; dòng cao thì sai số tỉ lệ cũng lớn theo (INAN-F32)
-                            if (Math.Abs(k.H + Vien - sh * h) > Math.Max(2, 0.03 * k.H)) continue;
+                            // chữ giống nhưng khung khác → ô khác; dòng cao thì sai số tỉ lệ cũng lớn theo (INAN-F32);
+                            // tỉ lệ lấy theo bề rộng nên ô hẹp mà cao (tiêu đề cột phân khai) bị nhân sai số lên h / w lần (INAN-F33)
+                            if (Math.Abs(k.H + Vien - sh * h) > Math.Max(Math.Max(2, 0.03 * k.H), wrap ? 2 * h / w : 0)) continue;
                             int last = (int)box.Row + (int)box.Rows.Count - 1;
                             while (last > (int)box.Row && (bool)ws.Rows[last].Hidden) last--;
                             double them = (k.NeedH + Vien) / sh - h + 0.5;
+                            // INAN-F33: giãn rồi mà còn lòi (sai số tỉ lệ) → thêm theo đúng phần lòi, dư dần để dứt hẳn; lần đầu giữ như cũ
+                            if (lan > 0) them = Math.Max(them, 2 * k.Over / sh + 1 + 2 * lan);
                             if (them > 0 && (!add.TryGetValue(last, out var cu) || them > cu)) add[last] = them;
                         }
                     }

@@ -9,6 +9,11 @@ Bản viết lại hoàn toàn của In ấn G8 7.1: app riêng, không cần m�
 
 Gỡ: Settings → Apps → «In ấn dự toán G8 – bản 8».
 
+### Có gì mới trong 8.26.1231 (so với 8.26.1228.5)
+- **In bằng dòng lệnh**: thêm `inang8.exe` trong thư mục cài (xem file, in từng file / cả thư mục, in theo file tổng, soát PDF). Chạy `inang8` không tham số để xem cách dùng.
+- **Hướng dẫn cho Claude Code**: tích ô «Chép hướng dẫn cho Claude Code» ở trang cuối bộ cài (chỉ hiện khi máy có Claude Code), mở phiên mới rồi nói «in thư mục dự toán này ra PDF».
+- Sửa tiêu đề cột khối lượng phân khai còn bị cắt chữ khi in nhiều file liên tiếp bằng Excel.
+
 ### Sửa trong 8.26.1228.5 (so với 8.26.1228)
 - **Không dùng card màn hình**: app và LibreOffice chạy ngầm vẽ bằng CPU, tránh lỗi driver làm nháy màn hình khi đang in.
 - **Excel chạy ngầm bị sập** thì app báo rõ, các file sau vẫn in tiếp.

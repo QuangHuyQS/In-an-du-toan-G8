@@ -104,6 +104,7 @@ LicenseNotAccepted=Tôi &không đồng ý
 [CustomMessages]
 RunApp=Mở {#AppName} ngay
 WatchVideo=Xem video hướng dẫn (7 phút)
+SkillClaude=Chép hướng dẫn cho Claude Code (để Claude trên máy này tự in dự toán)
 VideoLink=Video hướng dẫn In ấn G8
 
 [Files]
@@ -119,3 +120,11 @@ Name: "{autodesktop}\{cm:VideoLink}"; Filename: "{app}\Video\{#VideoName}"
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:RunApp}"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\Video\{#VideoName}"; Description: "{cm:WatchVideo}"; Flags: shellexec nowait postinstall skipifsilent
+; Chỉ hiện khi máy có Claude Code, mặc định không tích: không tự ghi vào cấu hình Claude của người dùng
+Filename: "{app}\inang8.exe"; Parameters: "cai-skill"; Description: "{cm:SkillClaude}"; Flags: postinstall skipifsilent unchecked runhidden; Check: CoClaude
+
+[Code]
+function CoClaude: Boolean;
+begin
+  Result := DirExists(ExpandConstant('{%USERPROFILE}\.claude'));
+end;

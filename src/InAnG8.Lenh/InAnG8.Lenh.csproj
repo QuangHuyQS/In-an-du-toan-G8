@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- INAN-F33: công cụ dòng lệnh đi kèm app (inang8.exe) – cùng bộ in với app, để Claude Code / script gọi ngầm. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>inang8</AssemblyName>
+    <TargetFramework Condition="$([MSBuild]::IsOSPlatform('Windows'))">net10.0-windows</TargetFramework>
+    <TargetFramework Condition="!$([MSBuild]::IsOSPlatform('Windows'))">net10.0</TargetFramework>
+    <DefineConstants Condition="$([MSBuild]::IsOSPlatform('Windows'))">$(DefineConstants);WINDOWS</DefineConstants>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Product>In ấn dự toán G8 – bản 8 (dòng lệnh)</Product>
+    <Authors>Nguyễn Quang Huy</Authors>
+    <Company>Nguyễn Quang Huy</Company>
+    <Copyright>Bản quyền © 2026 Nguyễn Quang Huy – ĐT 0969087360. Giữ toàn quyền.</Copyright>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\InAnG8.Core\InAnG8.Core.csproj" />
+    <ProjectReference Include="..\InAnG8.Hosts.Libre\InAnG8.Hosts.Libre.csproj" />
+    <ProjectReference Include="..\InAnG8.Hosts.Excel\InAnG8.Hosts.Excel.csproj" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="skill\**\*" CopyToOutputDirectory="PreserveNewest" LinkBase="skill" />
+  </ItemGroup>
+</Project>
